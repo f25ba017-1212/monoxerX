@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#EFF5FB">
+<title>暗記カード帳 | 四択記憶管理アプリ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+<!-- Supabase (無料BaaS) : Authentication + Database -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+  :root{
+    --bg: #EFF5FB;
+    --surface: #FFFFFF;
+    --surface-soft: #F3F8FD;
+    --surface-tint: #E4EEFB;
+    --ink: #223047;
+    --ink-soft: #5C7192;
+    --ink-faint: #93A5C0;
+    --blue: #3E7BFA;
+    --blue-dark: #2C5FD1;
+    --blue-pale: #DCE9FE;
+    --green: #34A776;
+    --green-pale: #DEF3E8;
+    --red: #E2645A;
+    --red-pale: #FCE4E1;
+    --gold: #E3A83B;
+    --gold-pale: #FCEDCB;
+    --line: #DCE6F2;
+    --shadow: 0 10px 26px rgba(62,123,250,0.12);
+    --shadow-sm: 0 4px 12px rgba(62,123,250,0.10);
+    --radius: 16px;
+    --font-display: 'M PLUS Rounded 1c', sans-serif;
+    --font-body: 'Zen Maru Gothic', sans-serif;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:
+      radial-gradient(circle at 10% -6%, rgba(62,123,250,0.08), transparent 42%),
+      radial-gradient(circle at 100% 0%, rgba(52,167,118,0.06), transparent 45%),
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  #app{ max-width: 560px; margin: 0 auto; padding: 18px 16px calc(96px + env(safe-area-inset-bottom)); }
+
+  /* ---------- Header ---------- */
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand-mark{
+    width: 38px; height: 38px; border-radius: 12px;
+    background: linear-gradient(150deg, var(--blue), var(--blue-dark));
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-display); font-weight:800; font-size:16px; color:#fff;
+    box-shadow: 0 6px 14px rgba(62,123,250,0.32);
+    flex-shrink:0;
+  }
+  .brand h1{ font-family: var(--font-display); font-weight:800; font-size: 19px; margin:0; color: var(--ink); }
+  .brand p{ margin:1px 0 0; font-size:11px; color: var(--ink-faint); font-weight:500; }
+
+  /* ---------- Bottom nav ---------- */
+  .bottom-nav{
+    position:fixed; left:0; right:0; bottom:0; z-index:150;
+    background: var(--surface); border-top:1px solid var(--line);
+    display:flex; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 20px rgba(62,123,250,0.08);
+  }
+  .nav-btn{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
+    background:transparent; border:none; padding:8px 4px; border-radius:14px;
+    color: var(--ink-faint); font-family: var(--font-body); font-size:11px; font-weight:700; cursor:pointer;
+  }
+  .nav-btn .icon{ font-size:20px; line-height:1; }
+  .nav-btn.active{ color: var(--blue-dark); background: var(--blue-pale); }
+
+  /* ---------- Generic ---------- */
+  .card{ background: var(--surface); border:1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow-sm); }
+  .section-title{ font-family: var(--font-display); font-weight:800; font-size:16.5px; margin: 0 0 12px; color: var(--ink); display:flex; align-items:center; gap:8px; }
+  .section-title .count{ font-size:11.5px; color: var(--ink-faint); font-weight:500; }
+  .btn{
+    font-family: var(--font-body); font-weight:700; font-size:13.5px; border-radius: 12px;
+    padding: 11px 16px; cursor:pointer; border:1px solid transparent; transition:.15s;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:40px;
+  }
+  .btn-primary{ background: var(--blue); color:#fff; box-shadow: 0 6px 14px rgba(62,123,250,.28); }
+  .btn-primary:active{ background: var(--blue-dark); }
+  .btn-ghost{ background: var(--surface-soft); border-color: var(--line); color: var(--ink); }
+  .btn-ghost:active{ background: var(--surface-tint); }
+  .btn-danger{ background: var(--red-pale); border-color: rgba(226,100,90,.25); color: var(--red); }
+  .btn-sm{ padding: 7px 12px; font-size:12px; min-height:32px; border-radius:10px; }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .btn-block{ width:100%; }
+
+  input[type=text], input[type=email], input[type=password], input[type=number], textarea, select{
+    width:100%; background: var(--surface-soft); border:1.5px solid var(--line); color: var(--ink);
+    font-family: var(--font-body); font-size:15px; border-radius:12px; padding:11px 13px;
+    outline:none; transition:.15s;
+  }
+  input:focus, textarea:focus, select:focus{ border-color: var(--blue); background: var(--surface); }
+  label.field-label{ font-size:12px; color: var(--ink-soft); font-weight:700; display:block; margin: 13px 0 6px; }
+  label.field-label:first-child{ margin-top:0; }
+
+  .empty-state{ text-align:center; padding: 40px 16px; color: var(--ink-faint); }
+  .empty-state .glyph{ font-size:32px; margin-bottom:10px; }
+  .empty-state p{ margin:4px 0; font-size:13.5px; }
+
+  /* ---------- Dashboard ---------- */
+  .stat-row{ display:grid; grid-template-columns: repeat(3,1fr); gap:10px; margin-bottom:20px; }
+  .stat-box{ background: var(--surface); border:1px solid var(--line); border-radius: 14px; padding:13px 10px; text-align:center; }
+  .stat-box .label{ font-size:10.5px; color: var(--ink-faint); font-weight:700; }
+  .stat-box .value{ font-family: var(--font-display); font-size:21px; font-weight:800; color: var(--blue-dark); margin-top:4px; }
+
+  .deck-grid{ display:grid; grid-template-columns: repeat(2, 1fr); gap:11px; }
+  .deck-card{
+    position:relative; background: var(--surface); color: var(--ink); border-radius: 16px;
+    padding: 14px 14px 12px; cursor:pointer; transition:.14s;
+    box-shadow: var(--shadow-sm); border-top: 5px solid var(--tab-color, var(--blue));
+  }
+  .deck-card:active{ transform: scale(.98); }
+  .deck-card h3{ font-family: var(--font-display); font-size:14.5px; font-weight:700; margin: 2px 0 8px; line-height:1.4; }
+  .deck-card .meta{ font-size:11px; color: var(--ink-soft); font-weight:700; }
+  .mastery-bar{ height:6px; background: var(--surface-tint); border-radius:6px; margin-top:9px; overflow:hidden; }
+  .mastery-bar > span{ display:block; height:100%; background: linear-gradient(90deg, var(--green), #59C594); border-radius:6px; }
+  .deck-card .pct{ font-size:10.5px; margin-top:5px; color: var(--ink-faint); font-weight:700; }
+  .deck-card-add{
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    border:2px dashed var(--line); background: transparent; color: var(--ink-faint);
+    border-radius:16px; cursor:pointer; min-height:96px;
+  }
+  .deck-card-add .plus{ font-size:20px; margin-bottom:3px; color: var(--blue); }
+
+  /* ---------- Deck detail ---------- */
+  .deck-header{ margin-bottom:16px; }
+  .deck-header h2{ font-family: var(--font-display); font-size:20px; margin:0 0 4px; }
+  .deck-header .sub{ font-size:12px; color: var(--ink-faint); }
+  .toolbar{ display:flex; gap:7px; flex-wrap:wrap; margin-top:12px; }
+
+  .qlist{ display:flex; flex-direction:column; gap:8px; }
+  .qrow{ display:flex; align-items:center; gap:10px; background: var(--surface-soft); border:1px solid var(--line); border-radius:12px; padding:11px 13px; }
+  .qrow .qtext{ flex:1; font-size:13.5px; color: var(--ink); min-width:0; }
+  .qrow .qtext small{ display:block; color: var(--ink-faint); font-size:10.5px; margin-top:3px; }
+  .level-dots{ display:flex; gap:3px; flex-shrink:0; }
+  .level-dots i{ width:6px; height:6px; border-radius:50%; background: var(--line); display:block; }
+  .level-dots i.on{ background: var(--blue); }
+  .qrow .qactions{ display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; }
+
+  /* ---------- Modal (bottom sheet on mobile) ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background: rgba(34,48,71,.32);
+    display:flex; align-items:flex-end; justify-content:center; z-index:200; padding:0;
+    animation: fadeIn .15s ease;
+  }
+  @keyframes fadeIn{ from{opacity:0;} to{opacity:1;} }
+  .modal-box{
+    background: var(--surface); border-radius: 22px 22px 0 0;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); width: 100%; max-width: 560px;
+    box-shadow: 0 -12px 32px rgba(34,48,71,.18); max-height: 88vh; overflow-y:auto;
+    animation: sheetIn .2s cubic-bezier(.2,.8,.3,1.05);
+  }
+  @keyframes sheetIn{ from{ transform: translateY(24px); opacity:0; } to{ transform:none; opacity:1; } }
+  .modal-box::before{ content:""; display:block; width:36px; height:4px; background: var(--line); border-radius:4px; margin: 0 auto 14px; }
+  .modal-box h3{ font-family: var(--font-display); font-size:17px; margin:0 0 4px; }
+  .modal-box .modal-desc{ font-size:12.5px; color: var(--ink-faint); margin-bottom: 4px; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+  .choice-row{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .choice-row input[type=text]{ flex:1; }
+  .choice-row input[type=radio]{ width:19px; height:19px; accent-color: var(--blue); flex-shrink:0; }
+
+  /* ---------- Toast ---------- */
+  #toast-root{ position:fixed; bottom: calc(78px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); z-index:300; display:flex; flex-direction:column; gap:8px; align-items:center; width:100%; padding:0 16px; }
+  .toast{ background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size:12.5px; box-shadow: var(--shadow); animation: toastIn .18s ease; max-width:100%; text-align:center; }
+  .toast.success{ background: var(--green); }
+  .toast.error{ background: var(--red); }
+  @keyframes toastIn{ from{ opacity:0; transform: translateY(8px);} to{opacity:1; transform:none;} }
+  .toast.fadeout{ animation: toastOut .3s ease forwards; }
+  @keyframes toastOut{ to{ opacity:0; transform: translateY(6px);} }
+
+  /* ---------- Study Setup ---------- */
+  .deck-check-list{ display:flex; flex-direction:column; gap:8px; margin: 8px 0 4px; }
+  .deck-check{ display:flex; align-items:center; gap:10px; background: var(--surface-soft); border:1px solid var(--line); border-radius:12px; padding:11px 13px; cursor:pointer; }
+  .deck-check input{ width:18px; height:18px; accent-color: var(--blue); }
+  .deck-check .dc-name{ flex:1; font-weight:700; font-size:13.5px; }
+  .deck-check .dc-count{ font-size:11px; color: var(--ink-faint); }
+  .radio-pill-group{ display:flex; gap:8px; }
+  .radio-pill{ flex:1; border:1.5px solid var(--line); border-radius:12px; padding:10px 10px; cursor:pointer; text-align:center; font-size:13px; font-weight:700; color: var(--ink-soft); }
+  .radio-pill.active{ border-color: var(--blue); color: var(--blue-dark); background: var(--blue-pale); }
+
+  /* ---------- Study session ---------- */
+  .study-progress{ display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+  .progress-track{ flex:1; height:8px; background: var(--surface-tint); border-radius:6px; overflow:hidden; }
+  .progress-track > span{ display:block; height:100%; background: linear-gradient(90deg, var(--blue), #6FA0FF); }
+  .progress-label{ font-size:11.5px; color: var(--ink-faint); font-weight:700; white-space:nowrap; }
+
+  .study-card{ background: var(--surface); color: var(--ink); border-radius: 20px; padding: 24px 18px; box-shadow: var(--shadow); border:1px solid var(--line); }
+  .study-card .deck-badge{ display:inline-block; font-size:10.5px; font-weight:800; color:#fff; background: var(--tab-color, var(--blue)); padding: 3px 11px; border-radius:999px; margin-bottom:13px; }
+  .study-card .qtext{ font-family: var(--font-display); font-weight:700; font-size:18px; line-height:1.6; margin: 0 0 20px; }
+  .choices{ display:flex; flex-direction:column; gap:10px; }
+  .choice-btn{
+    text-align:left; background: var(--surface-soft); border:1.5px solid var(--line); border-radius:14px;
+    padding: 14px 15px; font-family: var(--font-body); font-size:14.5px; color: var(--ink);
+    cursor:pointer; transition:.12s; display:flex; align-items:center; gap:10px; min-height:52px;
+  }
+  .choice-btn .num{ width:24px; height:24px; border-radius:50%; background: var(--surface-tint); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color: var(--blue-dark); }
+  .choice-btn:active:not(:disabled){ background: var(--blue-pale); }
+  .choice-btn:disabled{ cursor:default; }
+  .choice-btn.correct{ background: var(--green-pale); border-color: var(--green); }
+  .choice-btn.correct .num{ background: var(--green); color:#fff; }
+  .choice-btn.wrong{ background: var(--red-pale); border-color: var(--red); }
+  .choice-btn.wrong .num{ background: var(--red); color:#fff; }
+  .choice-btn.dim{ opacity:.5; }
+
+  .feedback-bar{ margin-top:16px; padding: 12px 14px; border-radius:12px; font-size:13px; line-height:1.6; display:flex; flex-direction:column; gap:4px; }
+  .feedback-bar.correct{ background: var(--green-pale); color:#1F7A50; }
+  .feedback-bar.wrong{ background: var(--red-pale); color:#B8443A; }
+  .feedback-bar .fb-title{ font-weight:800; }
+
+  .study-footer{ display:flex; justify-content:space-between; align-items:center; margin-top:16px; gap:10px; }
+  .kbd-hint{ font-size:10.5px; color: var(--ink-faint); }
+  .kbd-hint kbd{ background: var(--surface-tint); border-radius:4px; padding:1px 5px; }
+
+  /* ---------- Result / Rank ---------- */
+  .result-hero{ text-align:center; padding: 6px 10px 4px; }
+  .rank-badge{ width:88px; height:88px; border-radius:24px; display:flex; align-items:center; justify-content:center; font-family: var(--font-display); font-weight:800; font-size:28px; margin:0 auto 10px; box-shadow: var(--shadow); }
+  .rank-chip{ display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:10px; font-family: var(--font-display); font-weight:800; font-size:13px; flex-shrink:0; }
+  .rank-SSS{ background: linear-gradient(135deg,#FFE29A,#E3A83B); color:#5B3E05; }
+  .rank-SS{ background: linear-gradient(135deg,#FFEEC2,#EDC069); color:#5B3E05; }
+  .rank-S{ background: linear-gradient(135deg,#D3E3FF,#5E8DF7); color:#0E2A63; }
+  .rank-A{ background: linear-gradient(135deg,#DDF3E6,#4FAF7C); color:#0E3D24; }
+  .rank-B{ background: linear-gradient(135deg,#E4EEFB,#8FB4E8); color:#1C3A63; }
+  .rank-C{ background: linear-gradient(135deg,#FCE9D8,#EAA85E); color:#5A3204; }
+  .rank-D{ background: linear-gradient(135deg,#FCE1DE,#E2645A); color:#5A0F09; }
+  .result-hero .caption{ color: var(--ink-faint); font-size:12.5px; margin-top:2px; font-weight:700; }
+  .result-summary-row{ display:flex; gap:10px; justify-content:center; margin: 16px 0 4px; }
+  .result-summary-row .box{ background: var(--surface-soft); border:1px solid var(--line); border-radius:12px; padding: 10px 14px; text-align:center; flex:1; }
+  .result-summary-row .box .n{ font-family: var(--font-display); font-size:18px; font-weight:800; }
+  .result-summary-row .box.ok .n{ color: var(--green); }
+  .result-summary-row .box.ng .n{ color: var(--red); }
+  .result-summary-row .box .l{ font-size:10.5px; color: var(--ink-faint); margin-top:2px; font-weight:700; }
+  .missed-list{ margin-top: 18px; }
+  .missed-item{ background: var(--surface-soft); border:1px solid var(--line); border-radius:12px; padding:12px 13px; margin-bottom:8px; font-size:13px; }
+  .missed-item .mq{ font-weight:700; margin-bottom:6px; }
+  .missed-item .ma{ color: var(--green); font-size:12px; font-weight:700; }
+
+  .growth-card{ margin-top:18px; background: var(--surface-soft); border:1px solid var(--line); border-radius:14px; padding:14px 15px; }
+  .growth-row{ display:flex; align-items:center; justify-content:center; gap:14px; margin-top:10px; }
+  .growth-side{ text-align:center; }
+  .growth-side .g-label{ font-size:10.5px; color: var(--ink-faint); font-weight:700; }
+  .growth-side .g-val{ font-family: var(--font-display); font-size:20px; font-weight:800; margin-top:2px; }
+  .growth-arrow{ font-size:20px; }
+  .growth-delta{ text-align:center; margin-top:8px; font-weight:800; font-size:13px; }
+  .growth-delta.up{ color: var(--green); }
+  .growth-delta.down{ color: var(--red); }
+  .growth-delta.flat{ color: var(--ink-faint); }
+
+  /* ---------- Account ---------- */
+  .auth-tabs{ display:flex; gap:6px; margin-bottom:16px; background: var(--surface-soft); border-radius:12px; padding:4px; }
+  .auth-tab{ flex:1; border:none; background:transparent; padding:9px; border-radius:9px; font-weight:700; font-size:13px; color: var(--ink-faint); cursor:pointer; }
+  .auth-tab.active{ background: var(--surface); color: var(--blue-dark); box-shadow: var(--shadow-sm); }
+  .auth-error{ background: var(--red-pale); color: var(--red); font-size:12.5px; border-radius:10px; padding:9px 12px; margin-top:12px; }
+  .benefit-list{ margin: 10px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px; }
+  .benefit-list li{ font-size:12.5px; color: var(--ink-soft); display:flex; gap:8px; align-items:flex-start; }
+  .profile-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .profile-email{ font-size:13.5px; font-weight:700; word-break:break-all; }
+  .history-item{ display:flex; align-items:center; gap:11px; background: var(--surface-soft); border:1px solid var(--line); border-radius:12px; padding:11px 12px; margin-bottom:8px; }
+  .history-item .hi-main{ flex:1; min-width:0; }
+  .history-item .hi-decks{ font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .history-item .hi-meta{ font-size:10.5px; color: var(--ink-faint); margin-top:2px; }
+  .setup-banner{ background: var(--blue-pale); border-radius:12px; padding:11px 13px; font-size:12px; color: var(--blue-dark); margin-bottom:14px; line-height:1.6; }
+
+  @media (max-width: 380px){
+    .deck-grid{ grid-template-columns: 1fr 1fr; }
+    .rank-badge{ width:76px; height:76px; font-size:24px; }
+  }
+  @media (prefers-reduced-motion: reduce){ *{ animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">記</div>
+      <div>
+        <h1>暗記カード帳</h1>
+        <p>四択で覚える記憶管理アプリ</p>
+      </div>
+    </div>
+  </div>
+  <main id="view-root"></main>
+</div>
+
+<nav class="bottom-nav" id="bottom-nav"></nav>
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+<input type="file" id="file-input" accept="application/json" style="display:none">
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     Supabase 設定（無料BaaS: Authentication + Database）
+     ------------------------------------------------------------
+     ご自身の Supabase プロジェクトを作成し、以下を書き換えてください。
+     1) https://supabase.com/ でプロジェクト作成（無料プランでOK）
+     2) [Authentication] > [Providers] で「Email」が有効になっているか確認
+        （確認メールを必須にするかはお好みで設定できます）
+     3) [SQL Editor] でテーブルとセキュリティポリシーを作成
+        （チャットで案内しているSQLをそのまま実行してください）
+     4) [Project Settings] > [API] に表示される
+        「Project URL」と「anon public key」を下に貼り付けてください
+     設定が済むまではオフライン（ローカル保存）のみで通常通り使えます。
+  ============================================================ */
+  var supabaseUrl = "https://ntpicjohzsldfzogwjyo.supabase.co/rest/v1/";
+  var supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50cGljam9oenNsZGZ6b2d3anlvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyNjAwNjEsImV4cCI6MjA5OTgzNjA2MX0.I4jA0USzUwZtYcr_1oQtxVL9b18A8TO-KYKeoHp6c7k";
+
+  var supabaseReady = false;
+  var supabaseClient = null;
+  try{
+    if(supabaseUrl && supabaseUrl !== "YOUR_SUPABASE_URL" && typeof supabase !== "undefined"){
+      supabaseClient = supabase.createClient(supabaseUrl, supabaseAnonKey);
+      supabaseReady = true;
+    }
+  }catch(e){ console.warn("Supabase init skipped:", e); }
+
+  var currentUser = null;
+  var accountHistory = null;       // cached list of past sessions for account view
+  var accountHistoryStatus = "idle"; // idle | loading | ready | error
+
+  if(supabaseReady){
+    supabaseClient.auth.getSession().then(function(res){
+      currentUser = (res.data && res.data.session) ? res.data.session.user : null;
+      renderRoute();
+    });
+    supabaseClient.auth.onAuthStateChange(function(event, sessionObj){
+      currentUser = sessionObj ? sessionObj.user : null;
+      accountHistory = null;
+      accountHistoryStatus = "idle";
+      renderRoute();
+    });
+  }
+
+  /* ============ Constants ============ */
+  var DB_KEY = "flashcard_db_v1";
+  var DECK_COLORS = ["#3E7BFA","#34A776","#E3A83B","#E2645A","#8B5CF6","#0EA5B7","#D97D3E","#5C7192"];
+  var RANK_ORDER = ["D","C","B","A","S","SS","SSS"];
+
+  /* ============ State ============ */
+  var DB = loadDB();
+  var route = "dashboard";
+  var session = null;
+  var fileImportTarget = null;
+  var authMode = "login"; // login | signup
+  var authError = "";
+
+  /* ============ DB layer (local) ============ */
+  function defaultDB(){ return { version: 1, decks: [], questions: [] }; }
+  function migrate(db){
+    if(!db || typeof db !== "object") return defaultDB();
+    if(!Array.isArray(db.decks)) db.decks = [];
+    if(!Array.isArray(db.questions)) db.questions = [];
+    db.questions.forEach(function(q){
+      if(typeof q.level !== "number") q.level = 0;
+      if(typeof q.seenCount !== "number") q.seenCount = 0;
+      if(typeof q.correctCount !== "number") q.correctCount = 0;
+      if(typeof q.wrongCount !== "number") q.wrongCount = 0;
+      if(typeof q.explanation !== "string") q.explanation = "";
+    });
+    db.version = 1;
+    return db;
+  }
+  function loadDB(){
+    try{
+      var raw = localStorage.getItem(DB_KEY);
+      if(!raw) return seedDB();
+      return migrate(JSON.parse(raw));
+    }catch(e){ return seedDB(); }
+  }
+  function saveDB(){ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+
+  function seedDB(){
+    var db = defaultDB();
+    var deckId = uid();
+    db.decks.push({ id: deckId, name: "サンプルデッキ：世界の首都", color: DECK_COLORS[0], createdAt: Date.now() });
+    var samples = [
+      { q: "オーストラリアの首都は？", c: ["シドニー","キャンベラ","メルボルン","パース"], a: 1, e: "シドニーは最大都市ですが首都はキャンベラです。" },
+      { q: "カナダの首都は？", c: ["トロント","バンクーバー","オタワ","モントリオール"], a: 2, e: "" },
+      { q: "スイスの首都は？", c: ["ジュネーブ","チューリッヒ","ベルン","バーゼル"], a: 2, e: "" },
+      { q: "トルコの首都は？", c: ["イスタンブール","アンカラ","イズミル","アダナ"], a: 1, e: "最大都市イスタンブールと混同しやすい代表例。" }
+    ];
+    samples.forEach(function(s){
+      db.questions.push({ id: uid(), deckId: deckId, question: s.q, choices: s.c, correctIndex: s.a, explanation: s.e, level:0, seenCount:0, correctCount:0, wrongCount:0, createdAt: Date.now() });
+    });
+
+    var deckId2 = uid();
+    db.decks.push({ id: deckId2, name: "ポケモン種族値クイズ（お試し）", color: DECK_COLORS[1], createdAt: Date.now()+1 });
+    var pokeSamples = [
+      { q: "ピカチュウの「すばやさ」種族値は？", c: ["55","70","90","110"], a: 2, e: "ピカチュウはすばやさに特化した配分です。" },
+      { q: "リザードンの「とくこう」種族値は？", c: ["84","100","109","120"], a: 2, e: "リザードンは特殊アタッカー寄りのステータスです。" },
+      { q: "カビゴンのHP種族値は？", c: ["110","140","160","180"], a: 2, e: "カビゴンはHPが非常に高いのが特徴です。" },
+      { q: "ミュウツーの「とくこう」種族値は？", c: ["130","145","154","160"], a: 2, e: "全ステータス合計680という高水準を誇ります。" },
+      { q: "ゲンガーが最も高い種族値を持つステータスは？", c: ["こうげき","とくこう","ぼうぎょ","HP"], a: 1, e: "ゲンガーのとくこうは130で、素早さ(110)と並ぶ持ち味です。" },
+      { q: "カイリューの「こうげき」種族値は？", c: ["110","120","134","140"], a: 2, e: "合計種族値600の準伝説級ステータスです。" },
+      { q: "ギャラドスの「ぼうぎょ」種族値は？", c: ["60","79","90","100"], a: 1, e: "見た目に反して物理耐久は普通程度です。" },
+      { q: "フーディンの「すばやさ」種族値は？", c: ["100","110","120","130"], a: 2, e: "特殊アタッカーとして高い素早さを持ちます。" },
+      { q: "カメックスの種族値合計は？", c: ["500","510","530","550"], a: 2, e: "カメックスの種族値合計は530です。" },
+      { q: "カビゴンとゲンガー、すばやさ種族値が高いのはどちら？", c: ["カビゴン","ゲンガー","同じ","データなし"], a: 1, e: "カビゴンは30、ゲンガーは110と大きな差があります。" }
+    ];
+    pokeSamples.forEach(function(s, i){
+      db.questions.push({ id: uid(), deckId: deckId2, question: s.q, choices: s.c, correctIndex: s.a, explanation: s.e, level:0, seenCount:0, correctCount:0, wrongCount:0, createdAt: Date.now()+2+i });
+    });
+    return db;
+  }
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+  /* ============ Deck / Question ops ============ */
+  function getDeck(id){ return DB.decks.find(function(d){ return d.id===id; }); }
+  function deckQuestions(id){ return DB.questions.filter(function(q){ return q.deckId===id; }); }
+  function nextDeckColor(){ return DECK_COLORS[DB.decks.length % DECK_COLORS.length]; }
+
+  function addDeck(name){ var d = { id: uid(), name: name.trim(), color: nextDeckColor(), createdAt: Date.now() }; DB.decks.push(d); saveDB(); return d; }
+  function renameDeck(id, name){ var d = getDeck(id); if(!d) return; d.name = name.trim(); saveDB(); }
+  function deleteDeck(id){ DB.decks = DB.decks.filter(function(d){ return d.id!==id; }); DB.questions = DB.questions.filter(function(q){ return q.deckId!==id; }); saveDB(); }
+  function addQuestion(deckId, data){
+    var q = { id: uid(), deckId: deckId, question: data.question, choices: data.choices, correctIndex: data.correctIndex, explanation: data.explanation || "", level:0, seenCount:0, correctCount:0, wrongCount:0, createdAt: Date.now() };
+    DB.questions.push(q); saveDB(); return q;
+  }
+  function updateQuestion(id, data){
+    var q = DB.questions.find(function(x){ return x.id===id; }); if(!q) return;
+    q.question = data.question; q.choices = data.choices; q.correctIndex = data.correctIndex; q.explanation = data.explanation || "";
+    saveDB();
+  }
+  function deleteQuestion(id){ DB.questions = DB.questions.filter(function(q){ return q.id!==id; }); saveDB(); }
+
+  function deckMastery(deckId){
+    var qs = deckQuestions(deckId);
+    if(qs.length===0) return 0;
+    var sum = qs.reduce(function(s,q){ return s+q.level; }, 0);
+    return Math.round((sum / (qs.length*5)) * 100);
+  }
+  function overallMastery(){
+    if(DB.questions.length===0) return 0;
+    var sum = DB.questions.reduce(function(s,q){ return s+q.level; }, 0);
+    return Math.round((sum / (DB.questions.length*5)) * 100);
+  }
+
+  /* ============ Utility ============ */
+  function el(tag, attrs, children){
+    var e = document.createElement(tag);
+    attrs = attrs || {};
+    Object.keys(attrs).forEach(function(k){
+      if(k==="class") e.className = attrs[k];
+      else if(k==="html") e.innerHTML = attrs[k];
+      else if(k.indexOf("on")===0 && typeof attrs[k]==="function") e.addEventListener(k.slice(2), attrs[k]);
+      else if(k==="style") e.setAttribute("style", attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    });
+    (children||[]).forEach(function(c){
+      if(c==null) return;
+      if(typeof c === "string") e.appendChild(document.createTextNode(c));
+      else e.appendChild(c);
+    });
+    return e;
+  }
+  function shuffle(arr){
+    var a = arr.slice();
+    for(var i=a.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+    return a;
+  }
+  function downloadJSON(obj, filename){
+    var blob = new Blob([JSON.stringify(obj,null,2)], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a"); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 500);
+  }
+  function formatDate(ts){
+    var d = new Date(ts);
+    return (d.getMonth()+1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  }
+
+  /* ============ Toast ============ */
+  function toast(msg, type){
+    var root = document.getElementById("toast-root");
+    var t = el("div", { class: "toast " + (type||"") }, [msg]);
+    root.appendChild(t);
+    setTimeout(function(){ t.classList.add("fadeout"); setTimeout(function(){ t.remove(); }, 300); }, 2400);
+  }
+
+  /* ============ Modal system ============ */
+  function closeModal(){ document.getElementById("modal-root").innerHTML = ""; }
+  function openModal(node){
+    var root = document.getElementById("modal-root");
+    root.innerHTML = "";
+    var overlay = el("div", { class:"modal-overlay", onclick: function(ev){ if(ev.target===overlay) closeModal(); } }, [node]);
+    root.appendChild(overlay);
+    var firstInput = node.querySelector("input[type=text], textarea");
+    if(firstInput) setTimeout(function(){ firstInput.focus(); }, 30);
+  }
+  function confirmModal(title, desc, onConfirm){
+    var box = el("div", { class:"modal-box" }, [
+      el("h3", {}, [title]),
+      el("p", { class:"modal-desc" }, [desc]),
+      el("div", { class:"modal-actions" }, [
+        el("button", { class:"btn btn-ghost", onclick: closeModal }, ["キャンセル"]),
+        el("button", { class:"btn btn-danger", onclick: function(){ closeModal(); onConfirm(); } }, ["削除する"])
+      ])
+    ]);
+    openModal(box);
+  }
+  function inputModal(title, desc, placeholder, initial, onSubmit){
+    var input = el("input", { type:"text", placeholder: placeholder||"", value: initial||"" });
+    input.addEventListener("keydown", function(ev){ if(ev.key==="Enter"){ ev.preventDefault(); submit(); } });
+    function submit(){
+      var v = input.value.trim();
+      if(!v){ input.style.borderColor = "var(--red)"; return; }
+      closeModal(); onSubmit(v);
+    }
+    var box = el("div", { class:"modal-box" }, [
+      el("h3", {}, [title]),
+      desc ? el("p", { class:"modal-desc" }, [desc]) : null,
+      el("div", { style:"margin-top:12px;" }, [input]),
+      el("div", { class:"modal-actions" }, [
+        el("button", { class:"btn btn-ghost", onclick: closeModal }, ["キャンセル"]),
+        el("button", { class:"btn btn-primary", onclick: submit }, ["保存"])
+      ])
+    ]);
+    openModal(box);
+  }
+  function questionFormModal(deckId, existing){
+    var isEdit = !!existing;
+    var qInput = el("textarea", { rows:"3", placeholder:"問題文を入力" }, []);
+    qInput.value = existing ? existing.question : "";
+    var choiceInputs = [], radios = [], choiceRows = [];
+    for(var i=0;i<4;i++){
+      (function(i){
+        var radio = el("input", { type:"radio", name:"correct-choice" });
+        radio.checked = existing ? existing.correctIndex===i : i===0;
+        var ci = el("input", { type:"text", placeholder:"選択肢 " + (i+1) });
+        ci.value = existing ? (existing.choices[i]||"") : "";
+        radios.push(radio); choiceInputs.push(ci);
+        choiceRows.push(el("div", { class:"choice-row" }, [radio, ci]));
+      })(i);
+    }
+    var expInput = el("textarea", { rows:"2", placeholder:"（任意）解説・補足メモ" }, []);
+    expInput.value = existing ? existing.explanation : "";
+    function submit(){
+      var question = qInput.value.trim();
+      var choices = choiceInputs.map(function(c){ return c.value.trim(); });
+      if(!question){ qInput.style.borderColor = "var(--red)"; return; }
+      if(choices.some(function(c){ return !c; })){ choiceInputs.forEach(function(c){ if(!c.value.trim()) c.style.borderColor = "var(--red)"; }); return; }
+      var correctIndex = 0;
+      radios.forEach(function(r,idx){ if(r.checked) correctIndex = idx; });
+      var data = { question: question, choices: choices, correctIndex: correctIndex, explanation: expInput.value.trim() };
+      if(isEdit){ updateQuestion(existing.id, data); toast("問題を更新しました", "success"); }
+      else { addQuestion(deckId, data); toast("問題を追加しました", "success"); }
+      closeModal(); renderRoute();
+    }
+    var box = el("div", { class:"modal-box" }, [
+      el("h3", {}, [isEdit ? "問題を編集" : "問題を追加"]),
+      el("label", { class:"field-label" }, ["問題文"]), qInput,
+      el("label", { class:"field-label" }, ["選択肢（左のラジオボタンで正解を選択）"]),
+      el("div", {}, choiceRows),
+      el("label", { class:"field-label" }, ["解説メモ（任意）"]), expInput,
+      el("div", { class:"modal-actions" }, [
+        el("button", { class:"btn btn-ghost", onclick: closeModal }, ["キャンセル"]),
+        el("button", { class:"btn btn-primary", onclick: submit }, [isEdit ? "更新する" : "追加する"])
+      ])
+    ]);
+    openModal(box);
+  }
+
+  /* ============ Rank calculation ============ */
+  function computeRank(accuracyPct, avgSeconds){
+    var timeFactor;
+    if(avgSeconds<=5) timeFactor = 5;
+    else if(avgSeconds<=8) timeFactor = 3;
+    else if(avgSeconds<=12) timeFactor = 0;
+    else if(avgSeconds<=20) timeFactor = -3;
+    else timeFactor = -6;
+    var score = accuracyPct + timeFactor;
+    var label;
+    if(score>=100) label="SSS";
+    else if(score>=95) label="SS";
+    else if(score>=90) label="S";
+    else if(score>=80) label="A";
+    else if(score>=70) label="B";
+    else if(score>=60) label="C";
+    else label="D";
+    return { label: label, score: score };
+  }
+  function rankBadge(label, size){
+    return el("div", { class:"rank-badge rank-" + label, style: size ? ("width:"+size+"px;height:"+size+"px;font-size:"+Math.round(size*0.32)+"px;") : "" }, [label]);
+  }
+  function rankChip(label){ return el("div", { class:"rank-chip rank-" + label }, [label]); }
+
+  /* ============ Routing / Render ============ */
+  function setRoute(r){ route = r; renderRoute(); window.scrollTo({top:0, behavior:"smooth"}); }
+
+  function renderRoute(){
+    renderBottomNav();
+    var root = document.getElementById("view-root");
+    root.innerHTML = "";
+    if(route === "dashboard") root.appendChild(viewDashboard());
+    else if(route.indexOf("deck:")===0) root.appendChild(viewDeckDetail(route.slice(5)));
+    else if(route === "study-setup") root.appendChild(viewStudySetup());
+    else if(route === "study") root.appendChild(viewStudySession());
+    else if(route === "study-result") root.appendChild(viewStudyResult());
+    else if(route === "account") root.appendChild(viewAccount());
+    else root.appendChild(viewDashboard());
+  }
+
+  function renderBottomNav(){
+    var bar = document.getElementById("bottom-nav");
+    bar.innerHTML = "";
+    var tabs = [
+      { key:"dashboard", icon:"🏠", label:"ホーム", match: function(){ return route==="dashboard" || route.indexOf("deck:")===0; } },
+      { key:"study-setup", icon:"📖", label:"学習", match: function(){ return route==="study-setup" || route==="study" || route==="study-result"; } },
+      { key:"account", icon:"👤", label:"マイページ", match: function(){ return route==="account"; } }
+    ];
+    tabs.forEach(function(t){
+      var active = t.match();
+      bar.appendChild(el("button", { class:"nav-btn" + (active?" active":""), onclick: function(){ setRoute(t.key); } }, [
+        el("span", { class:"icon" }, [t.icon]),
+        el("span", {}, [t.label])
+      ]));
+    });
+  }
+
+  /* ---------- Dashboard ---------- */
+  function viewDashboard(){
+    var wrap = el("div", {}, []);
+    wrap.appendChild(el("div", { class:"stat-row" }, [
+      el("div", { class:"stat-box" }, [ el("div",{class:"label"},["デッキ数"]), el("div",{class:"value"},[String(DB.decks.length)]) ]),
+      el("div", { class:"stat-box" }, [ el("div",{class:"label"},["問題総数"]), el("div",{class:"value"},[String(DB.questions.length)]) ]),
+      el("div", { class:"stat-box" }, [ el("div",{class:"label"},["習熟度"]), el("div",{class:"value"},[overallMastery()+"%"]) ])
+    ]));
+    wrap.appendChild(el("div", { class:"section-title" }, ["デッキ一覧", el("span",{class:"count"},["(タップで管理)"])]));
+    var grid = el("div", { class:"deck-grid" }, []);
+    DB.decks.forEach(function(d){
+      var qs = deckQuestions(d.id);
+      var mastery = deckMastery(d.id);
+      grid.appendChild(el("div", { class:"deck-card", style:"--tab-color:"+d.color, onclick: function(){ setRoute("deck:"+d.id); } }, [
+        el("h3", {}, [d.name]),
+        el("div", { class:"meta" }, [qs.length + " 問"]),
+        el("div", { class:"mastery-bar" }, [ el("span", { style:"width:"+mastery+"%" }, []) ]),
+        el("div", { class:"pct" }, ["習熟度 " + mastery + "%"])
+      ]));
+    });
+    grid.appendChild(el("div", { class:"deck-card-add", onclick: function(){
+      inputModal("新しいデッキを作成", "科目やカテゴリ名を入力してください", "例：英単語 Level1", "", function(name){
+        var d = addDeck(name); toast("デッキ「"+name+"」を作成しました", "success"); setRoute("deck:"+d.id);
+      });
+    } }, [ el("div", { class:"plus" }, ["＋"]), "新しいデッキ" ]));
+    wrap.appendChild(grid);
+
+    if(DB.decks.length===0){
+      wrap.appendChild(el("div", { class:"empty-state" }, [
+        el("div",{class:"glyph"},["🗂️"]),
+        el("p", {}, ["まだデッキがありません。上の「＋新しいデッキ」から作成しましょう。"])
+      ]));
+    }
+
+    var dataCard = el("div", { class:"card", style:"margin-top:18px;" }, []);
+    dataCard.appendChild(el("div", { class:"section-title" }, ["データ管理"]));
+    dataCard.appendChild(el("div", { class:"toolbar" }, [
+      el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ startImport(null); } }, ["📥 全体インポート"]),
+      el("button", { class:"btn btn-ghost btn-sm", onclick: exportAll }, ["📤 全体エクスポート"])
+    ]));
+    wrap.appendChild(dataCard);
+    return wrap;
+  }
+
+  /* ---------- Deck detail ---------- */
+  function viewDeckDetail(deckId){
+    var deck = getDeck(deckId);
+    if(!deck){ setRoute("dashboard"); return el("div"); }
+    var qs = deckQuestions(deckId);
+    var wrap = el("div", {}, []);
+    wrap.appendChild(el("button", { class:"btn btn-ghost btn-sm", style:"margin-bottom:14px;", onclick: function(){ setRoute("dashboard"); } }, ["← ホームへ戻る"]));
+    var header = el("div", { class:"deck-header" }, [
+      el("h2", {}, [deck.name]),
+      el("div", { class:"sub" }, [qs.length + " 問 ・ 習熟度 " + deckMastery(deckId) + "%"]),
+      el("div", { class:"toolbar" }, [
+        el("button", { class:"btn btn-ghost btn-sm", onclick: function(){
+          inputModal("デッキ名を編集", "", "デッキ名", deck.name, function(name){ renameDeck(deckId, name); toast("デッキ名を更新しました","success"); renderRoute(); });
+        } }, ["✏️ 名称変更"]),
+        el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ exportDeck(deckId); } }, ["📤 エクスポート"]),
+        el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ startImport(deckId); } }, ["📥 インポート"]),
+        el("button", { class:"btn btn-danger btn-sm", onclick: function(){
+          confirmModal("デッキを削除しますか？", "「"+deck.name+"」と、含まれる"+qs.length+"問がすべて削除されます。", function(){
+            deleteDeck(deckId); toast("デッキを削除しました","success"); setRoute("dashboard");
+          });
+        } }, ["🗑 削除"])
+      ])
+    ]);
+    wrap.appendChild(header);
+
+    var card = el("div", { class:"card" }, []);
+    card.appendChild(el("div", { class:"section-title" }, ["問題一覧", el("span",{class:"count"},["("+qs.length+"問)"])]));
+    card.appendChild(el("button", { class:"btn btn-primary btn-sm", style:"margin-bottom:14px;", onclick: function(){ questionFormModal(deckId, null); } }, ["＋ 問題を追加"]));
+
+    if(qs.length===0){
+      card.appendChild(el("div", { class:"empty-state" }, [ el("div",{class:"glyph"},["📝"]), el("p", {}, ["問題がまだありません。追加するかJSONインポートしてください。"]) ]));
+    } else {
+      var list = el("div", { class:"qlist" }, []);
+      qs.slice().sort(function(a,b){ return b.createdAt-a.createdAt; }).forEach(function(q){
+        var dots = el("div", { class:"level-dots" }, []);
+        for(var i=0;i<5;i++) dots.appendChild(el("i", { class: i<q.level ? "on" : "" }, []));
+        list.appendChild(el("div", { class:"qrow" }, [
+          el("div", { class:"qtext" }, [ q.question, el("small", {}, ["正解: " + q.choices[q.correctIndex] + " ・ 出題 " + q.seenCount + "回"]) ]),
+          dots,
+          el("div", { class:"qactions" }, [
+            el("button", { class:"btn btn-ghost btn-sm", onclick: function(q){ return function(){ questionFormModal(deckId, q); }; }(q) }, ["編集"]),
+            el("button", { class:"btn btn-danger btn-sm", onclick: function(q){ return function(){
+              confirmModal("問題を削除しますか？", "「"+q.question+"」を削除します。", function(){ deleteQuestion(q.id); toast("問題を削除しました","success"); renderRoute(); });
+            }; }(q) }, ["削除"])
+          ])
+        ]));
+      });
+      card.appendChild(list);
+    }
+    wrap.appendChild(card);
+    return wrap;
+  }
+
+  /* ---------- Import / Export ---------- */
+  function exportDeck(deckId){
+    var deck = getDeck(deckId);
+    var qs = deckQuestions(deckId).map(function(q){ return { question:q.question, choices:q.choices, correctIndex:q.correctIndex, explanation:q.explanation }; });
+    downloadJSON({ deck: deck.name, questions: qs }, deck.name.replace(/[\\/:*?"<>|]/g,"_") + ".json");
+    toast("エクスポートしました","success");
+  }
+  function exportAll(){ downloadJSON(DB, "flashcard_db_export.json"); toast("全データをエクスポートしました","success"); }
+  function startImport(deckId){ fileImportTarget = deckId; var input = document.getElementById("file-input"); input.value = ""; input.click(); }
+  document.getElementById("file-input").addEventListener("change", function(ev){
+    var file = ev.target.files[0]; if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{ var data = JSON.parse(reader.result); importData(data, fileImportTarget); }
+      catch(e){ toast("JSONの読み込みに失敗しました","error"); }
+    };
+    reader.readAsText(file);
+  });
+  function normalizeQuestionItem(item){
+    if(!item || !item.question || !Array.isArray(item.choices) || item.choices.length!==4) return null;
+    var ci = typeof item.correctIndex==="number" ? item.correctIndex : 0;
+    return { question: String(item.question), choices: item.choices.map(String), correctIndex: ci, explanation: item.explanation ? String(item.explanation) : "" };
+  }
+  function importData(data, targetDeckId){
+    var addedQ = 0, addedD = 0;
+    if(data && data.deck && Array.isArray(data.questions)){
+      var deckId = targetDeckId;
+      if(!deckId){
+        var existing = DB.decks.find(function(d){ return d.name===data.deck; });
+        deckId = existing ? existing.id : addDeck(data.deck).id;
+        if(!existing) addedD++;
+      }
+      data.questions.forEach(function(item){ var n = normalizeQuestionItem(item); if(n){ addQuestion(deckId, n); addedQ++; } });
+    } else if(data && Array.isArray(data.decks) && Array.isArray(data.questions)){
+      var idMap = {};
+      data.decks.forEach(function(d){
+        var existing = DB.decks.find(function(x){ return x.name===d.name; });
+        if(existing){ idMap[d.id] = existing.id; } else { var nd = addDeck(d.name); idMap[d.id] = nd.id; addedD++; }
+      });
+      data.questions.forEach(function(q){
+        var mapped = idMap[q.deckId]; if(!mapped) return;
+        var n = normalizeQuestionItem(q); if(n){ addQuestion(mapped, n); addedQ++; }
+      });
+    } else if(Array.isArray(data)){
+      var deckId2 = targetDeckId;
+      if(!deckId2){ toast("デッキ未指定の一覧はデッキ画面からインポートしてください","error"); return; }
+      data.forEach(function(item){ var n = normalizeQuestionItem(item); if(n){ addQuestion(deckId2, n); addedQ++; } });
+    } else { toast("対応していない形式のJSONです","error"); return; }
+    toast("インポート完了：デッキ "+addedD+" 件、問題 "+addedQ+" 件を追加","success");
+    renderRoute();
+  }
+
+  /* ---------- Study setup ---------- */
+  var setupSelectedDecks = null;
+  var setupMode = "priority";
+
+  function viewStudySetup(){
+    if(setupSelectedDecks===null){ setupSelectedDecks = {}; DB.decks.forEach(function(d){ setupSelectedDecks[d.id]=true; }); }
+    var wrap = el("div", {}, []);
+    wrap.appendChild(el("div", { class:"section-title" }, ["学習セットを作成"]));
+    if(DB.decks.length===0){
+      wrap.appendChild(el("div", { class:"empty-state" }, [
+        el("div",{class:"glyph"},["📚"]), el("p", {}, ["先にデッキと問題を作成してください。"]),
+        el("button", { class:"btn btn-primary btn-sm", style:"margin-top:10px;", onclick:function(){ setRoute("dashboard"); } }, ["デッキを作成する"])
+      ]));
+      return wrap;
+    }
+    var card = el("div", { class:"card" }, []);
+    card.appendChild(el("label", { class:"field-label" }, ["対象デッキ"]));
+    var list = el("div", { class:"deck-check-list" }, []);
+    DB.decks.forEach(function(d){
+      var qs = deckQuestions(d.id);
+      var cb = el("input", { type:"checkbox" });
+      cb.checked = !!setupSelectedDecks[d.id];
+      cb.addEventListener("change", function(){ setupSelectedDecks[d.id] = cb.checked; updateCountMax(); });
+      list.appendChild(el("label", { class:"deck-check" }, [ cb, el("span", { class:"dc-name" }, [d.name]), el("span", { class:"dc-count" }, [qs.length+"問"]) ]));
+    });
+    card.appendChild(list);
+    card.appendChild(el("label", { class:"field-label" }, ["出題順"]));
+    var pillWrap = el("div", { class:"radio-pill-group" }, []);
+    pillWrap.appendChild(el("div", { class: "radio-pill" + (setupMode==="priority"?" active":""), onclick: function(){ setupMode="priority"; renderRoute(); } }, ["苦手優先"]));
+    pillWrap.appendChild(el("div", { class: "radio-pill" + (setupMode==="random"?" active":""), onclick: function(){ setupMode="random"; renderRoute(); } }, ["ランダム"]));
+    card.appendChild(pillWrap);
+    card.appendChild(el("label", { class:"field-label" }, ["出題数"]));
+    var countInput = el("input", { type:"number", min:"1" });
+    var maxAvail = availableCount();
+    countInput.value = maxAvail; countInput.id = "count-input";
+    card.appendChild(countInput);
+    card.appendChild(el("div", { style:"font-size:11px;color:var(--ink-faint);margin-top:6px;" }, ["選択中デッキの合計: " + maxAvail + " 問"]));
+    card.appendChild(el("button", { class:"btn btn-primary btn-block", style:"margin-top:20px;padding:14px;font-size:14.5px;", onclick: function(){
+      var count = parseInt(countInput.value,10) || maxAvail; startSession(count);
+    } }, ["学習を始める →"]));
+    wrap.appendChild(card);
+    return wrap;
+    function availableCount(){
+      var ids = Object.keys(setupSelectedDecks).filter(function(id){ return setupSelectedDecks[id]; });
+      return DB.questions.filter(function(q){ return ids.indexOf(q.deckId)>=0; }).length;
+    }
+    function updateCountMax(){
+      var ci = document.getElementById("count-input");
+      if(ci) ci.value = Math.min(parseInt(ci.value,10)||availableCount(), availableCount()) || availableCount();
+    }
+  }
+
+  function startSession(count){
+    var ids = Object.keys(setupSelectedDecks).filter(function(id){ return setupSelectedDecks[id]; });
+    var pool = DB.questions.filter(function(q){ return ids.indexOf(q.deckId)>=0; });
+    if(pool.length===0){ toast("対象の問題がありません","error"); return; }
+    count = Math.max(1, Math.min(count, pool.length));
+    var queue = buildQueue(pool, count, setupMode);
+    var deckNames = ids.map(function(id){ var d=getDeck(id); return d ? d.name : ""; }).filter(Boolean);
+    session = {
+      queue: queue, index: 0, correct: 0, wrong: 0, missed: [], answered:false, currentOrder:null, selectedChoice:null,
+      deckNames: deckNames, questionTimes: [], shownAt: null,
+      cloudStatus: undefined, previousSession: null
+    };
+    setRoute("study");
+  }
+
+  function buildQueue(pool, count, mode){
+    if(mode==="random"){ return shuffle(pool).slice(0, count); }
+    var remaining = pool.map(function(q){ return { q:q, w: Math.max(1, 6-q.level) }; });
+    var result = [];
+    while(result.length < count && remaining.length){
+      var totalW = remaining.reduce(function(s,r){ return s+r.w; }, 0);
+      var r = Math.random()*totalW, acc=0, idx=0;
+      for(; idx<remaining.length; idx++){ acc += remaining[idx].w; if(r<=acc) break; }
+      if(idx>=remaining.length) idx = remaining.length-1;
+      result.push(remaining[idx].q); remaining.splice(idx,1);
+    }
+    return result;
+  }
+
+  /* ---------- Study session ---------- */
+  function viewStudySession(){
+    if(!session || session.index >= session.queue.length){ setRoute("study-result"); return el("div"); }
+    var q = session.queue[session.index];
+    var deck = getDeck(q.deckId);
+    if(!session.currentOrder){
+      session.currentOrder = shuffle([0,1,2,3]);
+      session.answered = false; session.selectedChoice = null;
+      session.shownAt = Date.now();
+    }
+    var wrap = el("div", {}, []);
+    var pct = Math.round((session.index/session.queue.length)*100);
+    wrap.appendChild(el("div", { class:"study-progress" }, [
+      el("div", { class:"progress-track" }, [ el("span", { style:"width:"+pct+"%" }, []) ]),
+      el("div", { class:"progress-label" }, [(session.index+1) + " / " + session.queue.length])
+    ]));
+    var card = el("div", { class:"study-card", style:"--tab-color:"+(deck?deck.color:"#3E7BFA") }, []);
+    card.appendChild(el("span", { class:"deck-badge" }, [deck ? deck.name : ""]));
+    card.appendChild(el("div", { class:"qtext" }, [q.question]));
+    var choicesWrap = el("div", { class:"choices" }, []);
+    session.currentOrder.forEach(function(origIdx, displayIdx){
+      var btn = el("button", { class:"choice-btn" }, [ el("span", { class:"num" }, [String(displayIdx+1)]), el("span", {}, [q.choices[origIdx]]) ]);
+      btn.disabled = session.answered;
+      if(session.answered){
+        if(origIdx === q.correctIndex) btn.classList.add("correct");
+        else if(origIdx === session.selectedChoice) btn.classList.add("wrong");
+        else btn.classList.add("dim");
+      }
+      btn.addEventListener("click", function(){ selectAnswer(origIdx); });
+      choicesWrap.appendChild(btn);
+    });
+    card.appendChild(choicesWrap);
+    if(session.answered){
+      var isCorrect = session.selectedChoice === q.correctIndex;
+      var fb = el("div", { class:"feedback-bar " + (isCorrect?"correct":"wrong") }, [ el("div", { class:"fb-title" }, [isCorrect ? "○ 正解！" : "× 不正解"]) ]);
+      if(!isCorrect) fb.appendChild(el("div", {}, ["正解: " + q.choices[q.correctIndex]]));
+      if(q.explanation) fb.appendChild(el("div", {}, [q.explanation]));
+      card.appendChild(fb);
+    }
+    wrap.appendChild(card);
+    var footer = el("div", { class:"study-footer" }, []);
+    footer.appendChild(el("button", { class:"btn btn-ghost btn-sm", onclick: function(){
+      confirmModal("学習を中断しますか？", "ここまでの回答結果は保存されています。", function(){ session=null; setRoute("study-setup"); });
+    } }, ["✕ 中断する"]));
+    if(session.answered){
+      footer.appendChild(el("button", { class:"btn btn-primary", onclick: nextQuestion }, [ session.index+1 >= session.queue.length ? "結果を見る →" : "次の問題 →" ]));
+    } else {
+      footer.appendChild(el("div", { class:"kbd-hint" }, ["数字キー ", el("kbd",{},["1"]), "〜", el("kbd",{},["4"]), " で回答"]));
+    }
+    wrap.appendChild(footer);
+    return wrap;
+  }
+
+  function selectAnswer(origIdx){
+    if(!session || session.answered) return;
+    var q = session.queue[session.index];
+    session.answered = true; session.selectedChoice = origIdx;
+    var elapsed = Date.now() - (session.shownAt || Date.now());
+    session.questionTimes.push(elapsed);
+    var correct = origIdx === q.correctIndex;
+    q.seenCount++;
+    if(correct){ q.correctCount++; q.level = Math.min(5, q.level+1); session.correct++; }
+    else { q.wrongCount++; q.level = Math.max(0, q.level-2); session.wrong++; session.missed.push(q.id); }
+    saveDB();
+    renderRoute();
+  }
+  function nextQuestion(){
+    if(!session) return;
+    session.index++; session.currentOrder = null;
+    if(session.index >= session.queue.length) setRoute("study-result"); else setRoute("study");
+  }
+  function keyHandler(ev){
+    if(route!=="study" || !session) return;
+    if(!session.answered && ["1","2","3","4"].indexOf(ev.key)>=0){
+      var displayIdx = parseInt(ev.key,10)-1;
+      var origIdx = session.currentOrder[displayIdx];
+      if(origIdx!==undefined) selectAnswer(origIdx);
+    } else if(session.answered && (ev.key==="Enter" || ev.key===" ")){
+      ev.preventDefault(); nextQuestion();
+    } else if(ev.key==="Escape"){
+      confirmModal("学習を中断しますか？", "ここまでの回答結果は保存されています。", function(){ session=null; setRoute("study-setup"); });
+    }
+  }
+  document.addEventListener("keydown", keyHandler);
+
+  /* ---------- Cloud: session results (Supabase) ---------- */
+  function fetchRecentSessions(limitN){
+    if(!supabaseReady || !currentUser) return Promise.resolve([]);
+    return supabaseClient.from("session_results").select("*")
+      .eq("user_id", currentUser.id)
+      .order("created_at", { ascending:false }).limit(limitN||20)
+      .then(function(res){
+        if(res.error){ console.warn("fetchRecentSessions failed:", res.error); return []; }
+        return (res.data||[]).map(function(row){
+          return {
+            id: row.id, deckNames: row.deck_names||[], correct: row.correct, wrong: row.wrong,
+            total: row.total, accuracy: row.accuracy, avgSeconds: row.avg_seconds, rank: row.rank,
+            createdAt: row.created_at
+          };
+        });
+      })
+      .catch(function(err){ console.warn("fetchRecentSessions failed:", err); return []; });
+  }
+  function saveSessionResult(data){
+    if(!supabaseReady || !currentUser) return Promise.resolve(null);
+    return supabaseClient.from("session_results").insert({
+      user_id: currentUser.id,
+      deck_names: data.deckNames, correct: data.correct, wrong: data.wrong, total: data.total,
+      accuracy: data.accuracy, avg_seconds: data.avgSeconds, rank: data.rank
+    }).then(function(res){ if(res.error) throw res.error; return res; });
+  }
+
+  /* ---------- Study result ---------- */
+  function viewStudyResult(){
+    if(!session){ setRoute("dashboard"); return el("div"); }
+    var total = session.queue.length;
+    session.total = total;
+    session.accuracy = total ? Math.round((session.correct/total)*100) : 0;
+    var timeSum = session.questionTimes.reduce(function(s,t){ return s+t; }, 0);
+    session.avgSeconds = session.questionTimes.length ? (timeSum/session.questionTimes.length/1000) : 0;
+    var rankObj = computeRank(session.accuracy, session.avgSeconds);
+    session.rank = rankObj.label;
+
+    if(session.cloudStatus === undefined){
+      if(supabaseReady && currentUser){
+        session.cloudStatus = "loading";
+        fetchRecentSessions(1).then(function(prev){
+          session.previousSession = prev[0] || null;
+          return saveSessionResult({ deckNames: session.deckNames, correct: session.correct, wrong: session.wrong, total: session.total, accuracy: session.accuracy, avgSeconds: Math.round(session.avgSeconds*10)/10, rank: session.rank });
+        }).then(function(){ session.cloudStatus = "saved"; renderRoute(); })
+          .catch(function(err){ console.warn(err); session.cloudStatus = "error"; renderRoute(); });
+      } else {
+        session.cloudStatus = "guest";
+      }
+    }
+
+    var wrap = el("div", { class:"card" }, []);
+    wrap.appendChild(el("div", { class:"result-hero" }, [
+      rankBadge(session.rank, 88),
+      el("div", { class:"caption" }, ["正答率 " + session.accuracy + "% ・ 平均 " + session.avgSeconds.toFixed(1) + "秒/問"])
+    ]));
+    wrap.appendChild(el("div", { class:"result-summary-row" }, [
+      el("div", { class:"box ok" }, [ el("div",{class:"n"},[String(session.correct)]), el("div",{class:"l"},["正解"]) ]),
+      el("div", { class:"box ng" }, [ el("div",{class:"n"},[String(session.wrong)]), el("div",{class:"l"},["不正解"]) ]),
+      el("div", { class:"box" }, [ el("div",{class:"n"},[String(total)]), el("div",{class:"l"},["出題数"]) ])
+    ]));
+
+    var growth = el("div", { class:"growth-card" }, []);
+    if(session.cloudStatus === "guest"){
+      growth.appendChild(el("div", { style:"font-size:12.5px;color:var(--ink-soft);line-height:1.6;" }, [
+        "ログインすると成長記録とランク履歴を保存できます。"
+      ]));
+      growth.appendChild(el("button", { class:"btn btn-primary btn-sm", style:"margin-top:10px;", onclick: function(){ setRoute("account"); } }, ["ログイン / 新規登録"]));
+    } else if(session.cloudStatus === "loading"){
+      growth.appendChild(el("div", { style:"font-size:12.5px;color:var(--ink-faint);text-align:center;" }, ["記録を保存中…"]));
+    } else if(session.cloudStatus === "error"){
+      growth.appendChild(el("div", { style:"font-size:12.5px;color:var(--red);text-align:center;" }, ["記録の保存に失敗しました。Supabaseの設定をご確認ください。"]));
+    } else {
+      if(session.previousSession){
+        var prev = session.previousSession;
+        var deltaAcc = session.accuracy - prev.accuracy;
+        var prevIdx = RANK_ORDER.indexOf(prev.rank), curIdx = RANK_ORDER.indexOf(session.rank);
+        var arrow = deltaAcc>0 ? "↑" : (deltaAcc<0 ? "↓" : "→");
+        var deltaClass = deltaAcc>0 ? "up" : (deltaAcc<0 ? "down" : "flat");
+        growth.appendChild(el("div", { class:"section-title", style:"margin-bottom:0;" }, ["前回との比較"]));
+        growth.appendChild(el("div", { class:"growth-row" }, [
+          el("div", { class:"growth-side" }, [ el("div",{class:"g-label"},["前回"]), el("div",{class:"g-val"},[prev.accuracy+"%"]), rankChip(prev.rank||"D") ]),
+          el("div", { class:"growth-arrow" }, [arrow]),
+          el("div", { class:"growth-side" }, [ el("div",{class:"g-label"},["今回"]), el("div",{class:"g-val"},[session.accuracy+"%"]), rankChip(session.rank) ])
+        ]));
+        growth.appendChild(el("div", { class:"growth-delta " + deltaClass }, [ (deltaAcc>0?"+":"") + deltaAcc + "ポイント" + (curIdx>prevIdx? "・ランクアップ！" : (curIdx<prevIdx? "・ランクダウン" : "")) ]));
+      } else {
+        growth.appendChild(el("div", { style:"font-size:12.5px;color:var(--ink-soft);text-align:center;" }, ["これが初めての記録です。次回から成長を比較できます！"]));
+      }
+    }
+    wrap.appendChild(growth);
+
+    if(session.missed.length){
+      var missedWrap = el("div", { class:"missed-list" }, []);
+      missedWrap.appendChild(el("div", { class:"section-title" }, ["間違えた問題"]));
+      session.missed.forEach(function(qid){
+        var q = DB.questions.find(function(x){ return x.id===qid; }); if(!q) return;
+        missedWrap.appendChild(el("div", { class:"missed-item" }, [ el("div", { class:"mq" }, [q.question]), el("div", { class:"ma" }, ["正解: " + q.choices[q.correctIndex]]) ]));
+      });
+      wrap.appendChild(missedWrap);
+    }
+
+    var actions = el("div", { class:"toolbar", style:"margin-top:20px;justify-content:center;" }, [
+      el("button", { class:"btn btn-ghost", onclick: function(){ session=null; setRoute("dashboard"); } }, ["ホームへ"]),
+      el("button", { class:"btn btn-primary", onclick: function(){ session=null; setRoute("study-setup"); } }, ["もう一度学習する"])
+    ]);
+    wrap.appendChild(actions);
+    return wrap;
+  }
+
+  /* ---------- Account view ---------- */
+  function friendlyAuthError(err){
+    var msg = (err && err.message) || "";
+    var rules = [
+      { test:/already registered|already exists/i, text:"このメールアドレスは既に登録されています。" },
+      { test:/invalid login credentials/i, text:"メールアドレスまたはパスワードが正しくありません。" },
+      { test:/password should be at least/i, text:"パスワードは6文字以上にしてください。" },
+      { test:/unable to validate email|invalid email/i, text:"メールアドレスの形式が正しくありません。" },
+      { test:/email not confirmed/i, text:"メールアドレスの確認が完了していません。届いた確認メールをご確認ください。" },
+      { test:/rate limit|too many requests/i, text:"試行回数が多すぎます。しばらく待ってから再試行してください。" }
+    ];
+    for(var i=0;i<rules.length;i++){ if(rules[i].test.test(msg)) return rules[i].text; }
+    return "エラーが発生しました（" + (msg || "不明なエラー") + "）";
+  }
+
+  function viewAccount(){
+    var wrap = el("div", {}, []);
+    if(!supabaseReady){
+      wrap.appendChild(el("div", { class:"card" }, [
+        el("div", { class:"section-title" }, ["マイページ"]),
+        el("div", { class:"setup-banner" }, [
+          "クラウド機能（成長記録・ランク履歴）はまだ設定されていません。Supabaseプロジェクトを作成し、コード内の supabaseUrl / supabaseAnonKey を書き換えると有効になります。それまではデッキ・問題の管理と学習は通常通りご利用いただけます。"
+        ])
+      ]));
+      return wrap;
+    }
+    if(!currentUser){
+      wrap.appendChild(viewAuthForm());
+      return wrap;
+    }
+    wrap.appendChild(el("div", { class:"card" }, [
+      el("div", { class:"profile-row" }, [
+        el("div", {}, [ el("div", { style:"font-size:11px;color:var(--ink-faint);font-weight:700;" }, ["ログイン中"]), el("div", { class:"profile-email" }, [currentUser.email]) ]),
+        el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ supabaseClient.auth.signOut(); toast("ログアウトしました","success"); } }, ["ログアウト"])
+      ])
+    ]));
+
+    var histCard = el("div", { class:"card", style:"margin-top:14px;" }, []);
+    histCard.appendChild(el("div", { class:"section-title" }, ["学習履歴・成長記録"]));
+
+    if(accountHistoryStatus === "idle"){
+      accountHistoryStatus = "loading";
+      fetchRecentSessions(20).then(function(list){ accountHistory = list; accountHistoryStatus = "ready"; renderRoute(); })
+        .catch(function(){ accountHistoryStatus = "error"; renderRoute(); });
+    }
+
+    if(accountHistoryStatus === "loading"){
+      histCard.appendChild(el("div", { style:"font-size:12.5px;color:var(--ink-faint);text-align:center;padding:14px 0;" }, ["読み込み中…"]));
+    } else if(accountHistoryStatus === "error"){
+      histCard.appendChild(el("div", { style:"font-size:12.5px;color:var(--red);text-align:center;padding:14px 0;" }, ["履歴の取得に失敗しました。Supabaseのテーブル・RLSポリシー設定をご確認ください。"]));
+    } else if(accountHistory && accountHistory.length){
+      var totalSessions = accountHistory.length;
+      var avgAcc = Math.round(accountHistory.reduce(function(s,h){ return s+(h.accuracy||0); }, 0)/totalSessions);
+      var bestRankIdx = accountHistory.reduce(function(m,h){ var idx = RANK_ORDER.indexOf(h.rank); return Math.max(m, idx); }, 0);
+      histCard.appendChild(el("div", { class:"stat-row", style:"grid-template-columns:repeat(3,1fr);margin-bottom:16px;" }, [
+        el("div", { class:"stat-box" }, [ el("div",{class:"label"},["学習回数"]), el("div",{class:"value"},[String(totalSessions)]) ]),
+        el("div", { class:"stat-box" }, [ el("div",{class:"label"},["平均正答率"]), el("div",{class:"value"},[avgAcc+"%"]) ]),
+        el("div", { class:"stat-box" }, [ el("div",{class:"label"},["ベストランク"]), el("div",{class:"value"},[RANK_ORDER[bestRankIdx]]) ])
+      ]));
+      accountHistory.forEach(function(h){
+        var ts = h.createdAt ? new Date(h.createdAt).getTime() : Date.now();
+        histCard.appendChild(el("div", { class:"history-item" }, [
+          rankChip(h.rank || "D"),
+          el("div", { class:"hi-main" }, [
+            el("div", { class:"hi-decks" }, [(h.deckNames||[]).join("・") || "学習セット"]),
+            el("div", { class:"hi-meta" }, [formatDate(ts) + " ・ 正答率 " + h.accuracy + "% ・ 平均 " + (h.avgSeconds||0) + "秒/問"])
+          ])
+        ]));
+      });
+    } else {
+      histCard.appendChild(el("div", { class:"empty-state" }, [ el("div",{class:"glyph"},["📈"]), el("p",{},["まだ学習記録がありません。学習を終えると自動的に記録されます。"]) ]));
+    }
+    wrap.appendChild(histCard);
+    return wrap;
+  }
+
+  function viewAuthForm(){
+    var box = el("div", { class:"card" }, []);
+    box.appendChild(el("div", { class:"section-title" }, ["マイページ"]));
+    box.appendChild(el("ul", { class:"benefit-list" }, [
+      el("li", {}, ["📈 学習のたびに正答率・ランクを自動記録"]),
+      el("li", {}, ["🔁 前回との比較で成長度合いをすぐ確認"]),
+      el("li", {}, ["🔒 アカウントごとに履歴を完全に分離"])
+    ]));
+    var tabs = el("div", { class:"auth-tabs" }, []);
+    var loginTab = el("button", { class:"auth-tab" + (authMode==="login"?" active":""), onclick: function(){ authMode="login"; authError=""; renderRoute(); } }, ["ログイン"]);
+    var signupTab = el("button", { class:"auth-tab" + (authMode==="signup"?" active":""), onclick: function(){ authMode="signup"; authError=""; renderRoute(); } }, ["新規登録"]);
+    tabs.appendChild(loginTab); tabs.appendChild(signupTab);
+    box.appendChild(tabs);
+
+    var emailInput = el("input", { type:"email", placeholder:"メールアドレス" });
+    var passInput = el("input", { type:"password", placeholder:"パスワード（6文字以上）" });
+    box.appendChild(el("label", { class:"field-label" }, ["メールアドレス"]));
+    box.appendChild(emailInput);
+    box.appendChild(el("label", { class:"field-label" }, ["パスワード"]));
+    box.appendChild(passInput);
+
+    var confirmInput = null;
+    if(authMode==="signup"){
+      confirmInput = el("input", { type:"password", placeholder:"パスワード（確認）" });
+      box.appendChild(el("label", { class:"field-label" }, ["パスワード（確認）"]));
+      box.appendChild(confirmInput);
+    }
+
+    var errBox = null;
+    if(authError){ errBox = el("div", { class:"auth-error" }, [authError]); box.appendChild(errBox); }
+
+    function submit(){
+      var email = emailInput.value.trim();
+      var pass = passInput.value;
+      if(!email || !pass){ authError = "メールアドレスとパスワードを入力してください。"; renderRoute(); return; }
+      if(authMode==="signup"){
+        if(pass.length<6){ authError = "パスワードは6文字以上にしてください。"; renderRoute(); return; }
+        if(confirmInput && confirmInput.value !== pass){ authError = "パスワードが一致しません。"; renderRoute(); return; }
+        supabaseClient.auth.signUp({ email: email, password: pass }).then(function(res){
+          if(res.error){ authError = friendlyAuthError(res.error); renderRoute(); return; }
+          if(res.data && res.data.session){ toast("アカウントを作成しました","success"); }
+          else { toast("確認メールを送信しました。メール内のリンクから認証してください。","success"); }
+        });
+      } else {
+        supabaseClient.auth.signInWithPassword({ email: email, password: pass }).then(function(res){
+          if(res.error){ authError = friendlyAuthError(res.error); renderRoute(); return; }
+          toast("ログインしました","success");
+        });
+      }
+    }
+    box.appendChild(el("button", { class:"btn btn-primary btn-block", style:"margin-top:18px;padding:13px;", onclick: submit }, [authMode==="signup" ? "登録する" : "ログインする"]));
+    return box;
+  }
+
+  /* ============ Init ============ */
+  renderRoute();
+})();
+</script>
+</body>
+</html>

@@ -391,73 +391,62 @@
   }
 
   /* ============ Constants ============ */
-  var DB_KEY = "flashcard_db_v1";
+  var DB_KEY = "flashcard_db_v1"; // オフライン（Supabase未設定）時のみ使うフォールバック保存先
+  var PROGRESS_KEY = "flashcard_progress_v1"; // 学習の習熟度は常にこの端末だけに保存
   var DECK_COLORS = ["#3E7BFA","#34A776","#E3A83B","#E2645A","#8B5CF6","#0EA5B7","#D97D3E","#5C7192"];
   var RANK_ORDER = ["D","C","B","A","S","SS","SSS"];
 
   /* ============ State ============ */
-  var DB = loadDB();
+  var DB = { decks: [], questions: [], subjectB: [] };
   var route = "dashboard";
   var session = null;
   var fileImportTarget = null;
   var authMode = "login"; // login | signup
   var authError = "";
+  var contentStatus = "loading"; // loading | ready | error （Supabase設定時のみ意味を持つ）
 
-  /* ============ DB layer (local) ============ */
-  function defaultDB(){ return { version: 1, decks: [], questions: [], subjectB: [] }; }
-  function migrate(db){
-    if(!db || typeof db !== "object") return defaultDB();
-    if(!Array.isArray(db.decks)) db.decks = [];
-    if(!Array.isArray(db.questions)) db.questions = [];
-    if(!Array.isArray(db.subjectB)) db.subjectB = [];
-    db.questions.forEach(function(q){
-      if(typeof q.level !== "number") q.level = 0;
-      if(typeof q.seenCount !== "number") q.seenCount = 0;
-      if(typeof q.correctCount !== "number") q.correctCount = 0;
-      if(typeof q.wrongCount !== "number") q.wrongCount = 0;
-      if(typeof q.explanation !== "string") q.explanation = "";
-    });
-    db.subjectB.forEach(function(s){
-      if(typeof s.title !== "string") s.title = "";
-      if(typeof s.questionText !== "string") s.questionText = "";
-      if(typeof s.explanation !== "string") s.explanation = s.answerText || "";
-      if(!Array.isArray(s.choices) || s.choices.length<2) s.choices = ["","","",""];
-      if(typeof s.correctIndex !== "number") s.correctIndex = 0;
-      if(typeof s.level !== "number") s.level = 0;
-      if(typeof s.seenCount !== "number") s.seenCount = 0;
-      if(typeof s.correctCount !== "number") s.correctCount = 0;
-      if(typeof s.wrongCount !== "number") s.wrongCount = 0;
-      delete s.answerText;
-    });
-    db.version = 1;
-    return db;
-  }
-  function loadDB(){
-    try{
-      var raw = localStorage.getItem(DB_KEY);
-      if(!raw) return seedDB();
-      return migrate(JSON.parse(raw));
-    }catch(e){ return seedDB(); }
-  }
-  function saveDB(){ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 
-  function seedDB(){
-    var db = defaultDB();
-    var deckId = uid();
-    db.decks.push({ id: deckId, name: "サンプルデッキ：世界の首都", color: DECK_COLORS[0], createdAt: Date.now() });
-    var samples = [
+  /* ============ 学習の習熟度（常にこの端末のlocalStorageに保存） ============ */
+  function loadProgressMap(){
+    try{ return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; }catch(e){ return {}; }
+  }
+  var progressMap = loadProgressMap();
+  function saveProgressMap(){ try{ localStorage.setItem(PROGRESS_KEY, JSON.stringify(progressMap)); }catch(e){} }
+  function getProgress(id){
+    var p = progressMap[id];
+    return p ? p : { level:0, seenCount:0, correctCount:0, wrongCount:0 };
+  }
+  function bumpProgress(id, correct){
+    var p = getProgress(id);
+    p.seenCount++;
+    if(correct){ p.correctCount++; p.level = Math.min(5, p.level+1); }
+    else { p.wrongCount++; p.level = Math.max(0, p.level-2); }
+    progressMap[id] = p; saveProgressMap();
+    return p;
+  }
+  function attachProgress(obj){
+    var p = getProgress(obj.id);
+    obj.level = p.level; obj.seenCount = p.seenCount; obj.correctCount = p.correctCount; obj.wrongCount = p.wrongCount;
+    return obj;
+  }
+
+  /* ============ お試し用サンプルコンテンツ ============
+     ・Supabase設定時：共有テーブルが空のときに一度だけ投入する初期データ
+     ・未設定時（オフライン）：そのままローカルの初期データとして使用
+  ============================================================ */
+  function buildSeedContent(){
+    var content = { decks: [], questions: [], subjectB: [] };
+    content.decks.push({ key:"capitals", name: "サンプルデッキ：世界の首都", color: DECK_COLORS[0] });
+    [
       { q: "オーストラリアの首都は？", c: ["シドニー","キャンベラ","メルボルン","パース"], a: 1, e: "シドニーは最大都市ですが首都はキャンベラです。" },
       { q: "カナダの首都は？", c: ["トロント","バンクーバー","オタワ","モントリオール"], a: 2, e: "" },
       { q: "スイスの首都は？", c: ["ジュネーブ","チューリッヒ","ベルン","バーゼル"], a: 2, e: "" },
       { q: "トルコの首都は？", c: ["イスタンブール","アンカラ","イズミル","アダナ"], a: 1, e: "最大都市イスタンブールと混同しやすい代表例。" }
-    ];
-    samples.forEach(function(s){
-      db.questions.push({ id: uid(), deckId: deckId, question: s.q, choices: s.c, correctIndex: s.a, explanation: s.e, level:0, seenCount:0, correctCount:0, wrongCount:0, createdAt: Date.now() });
-    });
+    ].forEach(function(s){ content.questions.push({ deckKey:"capitals", question:s.q, choices:s.c, correctIndex:s.a, explanation:s.e }); });
 
-    var deckId2 = uid();
-    db.decks.push({ id: deckId2, name: "ポケモン種族値クイズ（お試し）", color: DECK_COLORS[1], createdAt: Date.now()+1 });
-    var pokeSamples = [
+    content.decks.push({ key:"pokemon", name: "ポケモン種族値クイズ（お試し）", color: DECK_COLORS[1] });
+    [
       { q: "ピカチュウの「すばやさ」種族値は？", c: ["55","70","90","110"], a: 2, e: "ピカチュウはすばやさに特化した配分です。" },
       { q: "リザードンの「とくこう」種族値は？", c: ["84","100","109","120"], a: 2, e: "リザードンは特殊アタッカー寄りのステータスです。" },
       { q: "カビゴンのHP種族値は？", c: ["110","140","160","180"], a: 2, e: "カビゴンはHPが非常に高いのが特徴です。" },
@@ -468,63 +457,278 @@
       { q: "フーディンの「すばやさ」種族値は？", c: ["100","110","120","130"], a: 2, e: "特殊アタッカーとして高い素早さを持ちます。" },
       { q: "カメックスの種族値合計は？", c: ["500","510","530","550"], a: 2, e: "カメックスの種族値合計は530です。" },
       { q: "カビゴンとゲンガー、すばやさ種族値が高いのはどちら？", c: ["カビゴン","ゲンガー","同じ","データなし"], a: 1, e: "カビゴンは30、ゲンガーは110と大きな差があります。" }
-    ];
-    pokeSamples.forEach(function(s, i){
-      db.questions.push({ id: uid(), deckId: deckId2, question: s.q, choices: s.c, correctIndex: s.a, explanation: s.e, level:0, seenCount:0, correctCount:0, wrongCount:0, createdAt: Date.now()+2+i });
-    });
+    ].forEach(function(s){ content.questions.push({ deckKey:"pokemon", question:s.q, choices:s.c, correctIndex:s.a, explanation:s.e }); });
 
-    db.subjectB.push({
-      id: uid(),
+    content.subjectB.push({
       title: "サンプル：合計値を求めるループ",
       questionText: "整数型: i, sum\nsum ← 0\nfor (i を 1 から 5 まで 1 ずつ増やす)\n    sum ← sum + i\nendfor\n\nこの処理が終了したとき、sum の値はどれか。",
       choices: ["10","15","20","25"], correctIndex: 1,
-      explanation: "sum は 1+2+3+4+5 = 15 になる。\ni=1: sum=1\ni=2: sum=3\ni=3: sum=6\ni=4: sum=10\ni=5: sum=15",
-      level:0, seenCount:0, correctCount:0, wrongCount:0,
-      createdAt: Date.now()+20
+      explanation: "sum は 1+2+3+4+5 = 15 になる。\ni=1: sum=1\ni=2: sum=3\ni=3: sum=6\ni=4: sum=10\ni=5: sum=15"
+    });
+    return content;
+  }
+
+  function localSeedToContent(){
+    var seed = buildSeedContent();
+    var db = { decks: [], questions: [], subjectB: [] };
+    var keyToId = {};
+    seed.decks.forEach(function(d){
+      var id = uid();
+      keyToId[d.key] = id;
+      db.decks.push({ id:id, name:d.name, color:d.color, createdAt: Date.now() });
+    });
+    seed.questions.forEach(function(q, i){
+      db.questions.push(attachProgress({ id: uid(), deckId: keyToId[q.deckKey], question:q.question, choices:q.choices, correctIndex:q.correctIndex, explanation:q.explanation, createdAt: Date.now()+i }));
+    });
+    seed.subjectB.forEach(function(s, i){
+      db.subjectB.push(attachProgress({ id: uid(), title:s.title, questionText:s.questionText, choices:s.choices, correctIndex:s.correctIndex, explanation:s.explanation, createdAt: Date.now()+1000+i }));
     });
     return db;
   }
 
-  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  /* ============ ローカル保存（Supabase未設定時のオフラインフォールバック） ============ */
+  function saveLocalContent(){
+    if(supabaseReady) return;
+    try{
+      var plain = {
+        decks: DB.decks.map(function(d){ return { id:d.id, name:d.name, color:d.color, createdAt:d.createdAt }; }),
+        questions: DB.questions.map(function(q){ return { id:q.id, deckId:q.deckId, question:q.question, choices:q.choices, correctIndex:q.correctIndex, explanation:q.explanation, createdAt:q.createdAt }; }),
+        subjectB: DB.subjectB.map(function(s){ return { id:s.id, title:s.title, questionText:s.questionText, choices:s.choices, correctIndex:s.correctIndex, explanation:s.explanation, createdAt:s.createdAt }; })
+      };
+      localStorage.setItem(DB_KEY, JSON.stringify(plain));
+    }catch(e){}
+  }
+  function loadLocalContent(){
+    try{
+      var raw = localStorage.getItem(DB_KEY);
+      if(raw){
+        var parsed = JSON.parse(raw);
+        if(parsed && Array.isArray(parsed.decks)){
+          parsed.questions.forEach(attachProgress);
+          parsed.subjectB.forEach(attachProgress);
+          return parsed;
+        }
+      }
+    }catch(e){}
+    return localSeedToContent();
+  }
 
-  /* ============ Deck / Question ops ============ */
+  /* ============ 共有クラウドDB（Supabase）マッピング ============ */
+  function upsertLocal(arr, obj){
+    var idx = arr.findIndex(function(x){ return x.id===obj.id; });
+    if(idx>=0) arr[idx] = obj; else arr.push(obj);
+  }
+  function mapDeckRow(row){
+    return { id: row.id, name: row.name, color: row.color, createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now() };
+  }
+  function mapQuestionRow(row){
+    return attachProgress({ id: row.id, deckId: row.deck_id, question: row.question, choices: row.choices, correctIndex: row.correct_index, explanation: row.explanation||"", createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now() });
+  }
+  function mapSubjectBRow(row){
+    return attachProgress({ id: row.id, title: row.title||"", questionText: row.question_text, choices: row.choices||["","","",""], correctIndex: row.correct_index||0, explanation: row.explanation||"", createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now() });
+  }
+
+  function fetchAllContent(){
+    if(!supabaseReady) return Promise.resolve(false);
+    return Promise.all([
+      supabaseClient.from("decks").select("*").order("created_at"),
+      supabaseClient.from("questions").select("*").order("created_at"),
+      supabaseClient.from("subject_b").select("*").order("created_at")
+    ]).then(function(results){
+      var dR=results[0], qR=results[1], sR=results[2];
+      if(dR.error || qR.error || sR.error){
+        console.warn("fetchAllContent failed:", dR.error||qR.error||sR.error);
+        contentStatus = "error";
+        return false;
+      }
+      DB.decks = (dR.data||[]).map(mapDeckRow);
+      DB.questions = (qR.data||[]).map(mapQuestionRow);
+      DB.subjectB = (sR.data||[]).map(mapSubjectBRow);
+      if(DB.decks.length===0 && DB.questions.length===0 && DB.subjectB.length===0){
+        return seedCloudIfEmpty();
+      }
+      contentStatus = "ready";
+      return true;
+    });
+  }
+
+  function seedCloudIfEmpty(){
+    var seed = buildSeedContent();
+    var deckPayload = seed.decks.map(function(d){ return { name:d.name, color:d.color }; });
+    return supabaseClient.from("decks").insert(deckPayload).select().then(function(res){
+      if(res.error){ console.warn("seed decks failed:", res.error); contentStatus="error"; return false; }
+      var keyToId = {};
+      res.data.forEach(function(row, i){ keyToId[seed.decks[i].key] = row.id; });
+      var qPayload = seed.questions.map(function(q){ return { deck_id: keyToId[q.deckKey], question:q.question, choices:q.choices, correct_index:q.correctIndex, explanation:q.explanation||"" }; });
+      var sbPayload = seed.subjectB.map(function(s){ return { title:s.title||"", question_text:s.questionText, choices:s.choices||["","","",""], correct_index: typeof s.correctIndex==="number"?s.correctIndex:0, explanation:s.explanation||"" }; });
+      var tasks = [];
+      if(qPayload.length) tasks.push(supabaseClient.from("questions").insert(qPayload));
+      if(sbPayload.length) tasks.push(supabaseClient.from("subject_b").insert(sbPayload));
+      return Promise.all(tasks).then(function(){ contentStatus = "ready"; return fetchAllContent(); });
+    });
+  }
+
+  function setupRealtime(){
+    if(!supabaseReady) return;
+    supabaseClient.channel("shared-content")
+      .on("postgres_changes", { event:"*", schema:"public", table:"decks" }, function(payload){ applyDeckChange(payload); })
+      .on("postgres_changes", { event:"*", schema:"public", table:"questions" }, function(payload){ applyQuestionChange(payload); })
+      .on("postgres_changes", { event:"*", schema:"public", table:"subject_b" }, function(payload){ applySubjectBChange(payload); })
+      .subscribe();
+  }
+  function applyDeckChange(payload){
+    if(payload.eventType === "DELETE"){
+      var oldId = payload.old && payload.old.id;
+      DB.decks = DB.decks.filter(function(d){ return d.id!==oldId; });
+      DB.questions = DB.questions.filter(function(q){ return q.deckId!==oldId; });
+    } else {
+      upsertLocal(DB.decks, mapDeckRow(payload.new));
+    }
+    renderRoute();
+  }
+  function applyQuestionChange(payload){
+    if(payload.eventType === "DELETE"){
+      var oldId = payload.old && payload.old.id;
+      DB.questions = DB.questions.filter(function(q){ return q.id!==oldId; });
+    } else {
+      upsertLocal(DB.questions, mapQuestionRow(payload.new));
+    }
+    renderRoute();
+  }
+  function applySubjectBChange(payload){
+    if(payload.eventType === "DELETE"){
+      var oldId = payload.old && payload.old.id;
+      DB.subjectB = DB.subjectB.filter(function(s){ return s.id!==oldId; });
+    } else {
+      upsertLocal(DB.subjectB, mapSubjectBRow(payload.new));
+    }
+    renderRoute();
+  }
+
+  /* ============ Deck / Question ops（共有クラウド優先、未設定時はローカル） ============ */
   function getDeck(id){ return DB.decks.find(function(d){ return d.id===id; }); }
   function deckQuestions(id){ return DB.questions.filter(function(q){ return q.deckId===id; }); }
   function nextDeckColor(){ return DECK_COLORS[DB.decks.length % DECK_COLORS.length]; }
 
-  function addDeck(name){ var d = { id: uid(), name: name.trim(), color: nextDeckColor(), createdAt: Date.now() }; DB.decks.push(d); saveDB(); return d; }
-  function renameDeck(id, name){ var d = getDeck(id); if(!d) return; d.name = name.trim(); saveDB(); }
-  function deleteDeck(id){ DB.decks = DB.decks.filter(function(d){ return d.id!==id; }); DB.questions = DB.questions.filter(function(q){ return q.deckId!==id; }); saveDB(); }
+  function addDeck(name){
+    var color = nextDeckColor();
+    if(supabaseReady){
+      return supabaseClient.from("decks").insert({ name:name.trim(), color:color }).select().single().then(function(res){
+        if(res.error){ toast("デッキの作成に失敗しました","error"); throw res.error; }
+        var d = mapDeckRow(res.data);
+        upsertLocal(DB.decks, d);
+        return d;
+      });
+    }
+    var d = { id: uid(), name: name.trim(), color: color, createdAt: Date.now() };
+    DB.decks.push(d); saveLocalContent();
+    return Promise.resolve(d);
+  }
+  function renameDeck(id, name){
+    if(supabaseReady){
+      return supabaseClient.from("decks").update({ name: name.trim() }).eq("id", id).then(function(res){
+        if(res.error){ toast("更新に失敗しました","error"); throw res.error; }
+        var d = getDeck(id); if(d) d.name = name.trim();
+        return d;
+      });
+    }
+    var d = getDeck(id); if(d){ d.name = name.trim(); saveLocalContent(); }
+    return Promise.resolve(d);
+  }
+  function deleteDeck(id){
+    if(supabaseReady){
+      return supabaseClient.from("decks").delete().eq("id", id).then(function(res){
+        if(res.error){ toast("削除に失敗しました","error"); throw res.error; }
+        DB.decks = DB.decks.filter(function(d){ return d.id!==id; });
+        DB.questions = DB.questions.filter(function(q){ return q.deckId!==id; });
+      });
+    }
+    DB.decks = DB.decks.filter(function(d){ return d.id!==id; });
+    DB.questions = DB.questions.filter(function(q){ return q.deckId!==id; });
+    saveLocalContent();
+    return Promise.resolve();
+  }
   function addQuestion(deckId, data){
-    var q = { id: uid(), deckId: deckId, question: data.question, choices: data.choices, correctIndex: data.correctIndex, explanation: data.explanation || "", level:0, seenCount:0, correctCount:0, wrongCount:0, createdAt: Date.now() };
-    DB.questions.push(q); saveDB(); return q;
+    if(supabaseReady){
+      return supabaseClient.from("questions").insert({ deck_id:deckId, question:data.question, choices:data.choices, correct_index:data.correctIndex, explanation:data.explanation||"" }).select().single().then(function(res){
+        if(res.error){ toast("追加に失敗しました","error"); throw res.error; }
+        var q = mapQuestionRow(res.data);
+        upsertLocal(DB.questions, q);
+        return q;
+      });
+    }
+    var q = attachProgress({ id: uid(), deckId: deckId, question: data.question, choices: data.choices, correctIndex: data.correctIndex, explanation: data.explanation || "", createdAt: Date.now() });
+    DB.questions.push(q); saveLocalContent();
+    return Promise.resolve(q);
   }
   function updateQuestion(id, data){
-    var q = DB.questions.find(function(x){ return x.id===id; }); if(!q) return;
-    q.question = data.question; q.choices = data.choices; q.correctIndex = data.correctIndex; q.explanation = data.explanation || "";
-    saveDB();
+    if(supabaseReady){
+      return supabaseClient.from("questions").update({ question:data.question, choices:data.choices, correct_index:data.correctIndex, explanation:data.explanation||"" }).eq("id", id).then(function(res){
+        if(res.error){ toast("更新に失敗しました","error"); throw res.error; }
+        var q = DB.questions.find(function(x){ return x.id===id; });
+        if(q){ q.question=data.question; q.choices=data.choices; q.correctIndex=data.correctIndex; q.explanation=data.explanation||""; }
+        return q;
+      });
+    }
+    var q = DB.questions.find(function(x){ return x.id===id; });
+    if(q){ q.question=data.question; q.choices=data.choices; q.correctIndex=data.correctIndex; q.explanation=data.explanation||""; saveLocalContent(); }
+    return Promise.resolve(q);
   }
-  function deleteQuestion(id){ DB.questions = DB.questions.filter(function(q){ return q.id!==id; }); saveDB(); }
+  function deleteQuestion(id){
+    if(supabaseReady){
+      return supabaseClient.from("questions").delete().eq("id", id).then(function(res){
+        if(res.error){ toast("削除に失敗しました","error"); throw res.error; }
+        DB.questions = DB.questions.filter(function(q){ return q.id!==id; });
+      });
+    }
+    DB.questions = DB.questions.filter(function(q){ return q.id!==id; });
+    saveLocalContent();
+    return Promise.resolve();
+  }
 
   /* ---------- Subject B (トレース問題) ops ---------- */
   function getSubjectB(id){ return DB.subjectB.find(function(s){ return s.id===id; }); }
   function addSubjectB(data){
-    var s = {
-      id: uid(), title: data.title||"", questionText: data.questionText,
-      choices: data.choices || ["","","",""], correctIndex: typeof data.correctIndex==="number" ? data.correctIndex : 0,
-      explanation: data.explanation||"",
-      level:0, seenCount:0, correctCount:0, wrongCount:0, createdAt: Date.now()
-    };
-    DB.subjectB.push(s); saveDB(); return s;
+    var choices = data.choices || ["","","",""];
+    var correctIndex = typeof data.correctIndex==="number" ? data.correctIndex : 0;
+    if(supabaseReady){
+      return supabaseClient.from("subject_b").insert({ title:data.title||"", question_text:data.questionText, choices:choices, correct_index:correctIndex, explanation:data.explanation||"" }).select().single().then(function(res){
+        if(res.error){ toast("追加に失敗しました","error"); throw res.error; }
+        var s = mapSubjectBRow(res.data);
+        upsertLocal(DB.subjectB, s);
+        return s;
+      });
+    }
+    var s = attachProgress({ id: uid(), title:data.title||"", questionText:data.questionText, choices:choices, correctIndex:correctIndex, explanation:data.explanation||"", createdAt: Date.now() });
+    DB.subjectB.push(s); saveLocalContent();
+    return Promise.resolve(s);
   }
   function updateSubjectB(id, data){
-    var s = getSubjectB(id); if(!s) return;
-    s.title = data.title||""; s.questionText = data.questionText;
-    s.choices = data.choices || ["","","",""]; s.correctIndex = typeof data.correctIndex==="number" ? data.correctIndex : 0;
-    s.explanation = data.explanation||"";
-    saveDB();
+    var choices = data.choices || ["","","",""];
+    var correctIndex = typeof data.correctIndex==="number" ? data.correctIndex : 0;
+    if(supabaseReady){
+      return supabaseClient.from("subject_b").update({ title:data.title||"", question_text:data.questionText, choices:choices, correct_index:correctIndex, explanation:data.explanation||"" }).eq("id", id).then(function(res){
+        if(res.error){ toast("更新に失敗しました","error"); throw res.error; }
+        var s = getSubjectB(id);
+        if(s){ s.title=data.title||""; s.questionText=data.questionText; s.choices=choices; s.correctIndex=correctIndex; s.explanation=data.explanation||""; }
+        return s;
+      });
+    }
+    var s = getSubjectB(id);
+    if(s){ s.title=data.title||""; s.questionText=data.questionText; s.choices=choices; s.correctIndex=correctIndex; s.explanation=data.explanation||""; saveLocalContent(); }
+    return Promise.resolve(s);
   }
-  function deleteSubjectB(id){ DB.subjectB = DB.subjectB.filter(function(s){ return s.id!==id; }); saveDB(); }
+  function deleteSubjectB(id){
+    if(supabaseReady){
+      return supabaseClient.from("subject_b").delete().eq("id", id).then(function(res){
+        if(res.error){ toast("削除に失敗しました","error"); throw res.error; }
+        DB.subjectB = DB.subjectB.filter(function(s){ return s.id!==id; });
+      });
+    }
+    DB.subjectB = DB.subjectB.filter(function(s){ return s.id!==id; });
+    saveLocalContent();
+    return Promise.resolve();
+  }
   function subjectBHasQuiz(s){ return Array.isArray(s.choices) && s.choices.length>=2 && s.choices.every(function(c){ return c && c.trim()!==""; }); }
   function subjectBMemoKey(id){ return "sb_memo_" + id; }
   function loadSubjectBMemo(id){ try{ return localStorage.getItem(subjectBMemoKey(id)) || ""; }catch(e){ return ""; } }
@@ -650,9 +854,11 @@
       var correctIndex = 0;
       radios.forEach(function(r,idx){ if(r.checked) correctIndex = idx; });
       var data = { question: question, choices: choices, correctIndex: correctIndex, explanation: expInput.value.trim() };
-      if(isEdit){ updateQuestion(existing.id, data); toast("問題を更新しました", "success"); }
-      else { addQuestion(deckId, data); toast("問題を追加しました", "success"); }
-      closeModal(); renderRoute();
+      var p = isEdit ? updateQuestion(existing.id, data) : addQuestion(deckId, data);
+      p.then(function(){
+        toast(isEdit ? "問題を更新しました" : "問題を追加しました", "success");
+        closeModal(); renderRoute();
+      }).catch(function(){});
     }
     var box = el("div", { class:"modal-box" }, [
       el("h3", {}, [isEdit ? "問題を編集" : "問題を追加"]),
@@ -698,7 +904,7 @@
             el("button", { class:"btn btn-primary btn-sm", onclick: function(ev){ ev.stopPropagation(); setRoute("subjectb:"+s.id); } }, ["学習する"]),
             el("button", { class:"btn btn-ghost btn-sm", onclick: function(ev){ ev.stopPropagation(); subjectBFormModal(s); } }, ["編集"]),
             el("button", { class:"btn btn-danger btn-sm", onclick: function(ev){ ev.stopPropagation();
-              confirmModal("問題を削除しますか？", "「"+(s.title||"無題の問題")+"」を削除します。", function(){ deleteSubjectB(s.id); toast("削除しました","success"); renderRoute(); });
+              confirmModal("問題を削除しますか？", "「"+(s.title||"無題の問題")+"」を削除します。", function(){ deleteSubjectB(s.id).then(function(){ toast("削除しました","success"); renderRoute(); }); });
             } }, ["削除"])
           ])
         ]);
@@ -756,9 +962,11 @@
       var correctIndex = 0;
       choiceData.forEach(function(c,idx){ if(c.correct) correctIndex = idx; });
       var data = { title: titleInput.value.trim(), questionText: questionText, choices: choices, correctIndex: correctIndex, explanation: expInput.value.trim() };
-      if(isEdit){ updateSubjectB(existing.id, data); toast("更新しました","success"); }
-      else { addSubjectB(data); toast("問題を追加しました","success"); }
-      closeModal(); renderRoute();
+      var p2 = isEdit ? updateSubjectB(existing.id, data) : addSubjectB(data);
+      p2.then(function(){
+        toast(isEdit ? "更新しました" : "問題を追加しました", "success");
+        closeModal(); renderRoute();
+      }).catch(function(){});
     }
     var box = el("div", { class:"modal-box" }, [
       el("h3", {}, [isEdit ? "問題を編集" : "科目B問題を追加"]),
@@ -790,10 +998,8 @@
     var item = getSubjectB(id); if(!item) return;
     sbState.answered = true; sbState.selected = origIdx;
     var correct = origIdx === item.correctIndex;
-    item.seenCount++;
-    if(correct){ item.correctCount++; item.level = Math.min(5, item.level+1); }
-    else { item.wrongCount++; item.level = Math.max(0, item.level-2); }
-    saveDB();
+    var p = bumpProgress(id, correct);
+    item.level = p.level; item.seenCount = p.seenCount; item.correctCount = p.correctCount; item.wrongCount = p.wrongCount;
     renderRoute();
   }
 
@@ -910,7 +1116,7 @@
     wrap.appendChild(el("div", { class:"sb-nav" }, [
       prevItem ? el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ setRoute("subjectb:"+prevItem.id); } }, ["← 前の問題"]) : el("span", {}, []),
       el("button", { class:"btn btn-danger btn-sm", onclick: function(){
-        confirmModal("問題を削除しますか？", "「"+(item.title||"無題の問題")+"」を削除します。", function(){ deleteSubjectB(id); toast("削除しました","success"); setRoute("subjectb"); });
+        confirmModal("問題を削除しますか？", "「"+(item.title||"無題の問題")+"」を削除します。", function(){ deleteSubjectB(id).then(function(){ toast("削除しました","success"); setRoute("subjectb"); }); });
       } }, ["削除"]),
       nextItem ? el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ setRoute("subjectb:"+nextItem.id); } }, ["次の問題 →"]) : el("span", {}, [])
     ]));
@@ -1010,6 +1216,9 @@
       el("div", { class:"stat-box" }, [ el("div",{class:"label"},["習熟度"]), el("div",{class:"value"},[overallMastery()+"%"]) ])
     ]));
     wrap.appendChild(el("div", { class:"section-title" }, ["デッキ一覧", el("span",{class:"count"},["(タップで管理)"])]));
+    wrap.appendChild(el("div", { style:"font-size:11px;color:var(--ink-faint);margin:-8px 0 12px;" }, [
+      supabaseReady ? "🌐 みんなで共有中：誰かが追加・編集した内容がリアルタイムで反映されます" : "📴 オフラインモード：この端末だけに保存されています"
+    ]));
     var grid = el("div", { class:"deck-grid" }, []);
     DB.decks.forEach(function(d){
       var qs = deckQuestions(d.id);
@@ -1023,16 +1232,23 @@
     });
     grid.appendChild(el("div", { class:"deck-card-add", onclick: function(){
       inputModal("新しいデッキを作成", "科目やカテゴリ名を入力してください", "例：英単語 Level1", "", function(name){
-        var d = addDeck(name); toast("デッキ「"+name+"」を作成しました", "success"); setRoute("deck:"+d.id);
+        addDeck(name).then(function(d){ toast("デッキ「"+name+"」を作成しました", "success"); setRoute("deck:"+d.id); });
       });
     } }, [ el("div", { class:"plus" }, ["＋"]), "新しいデッキ" ]));
     wrap.appendChild(grid);
 
     if(DB.decks.length===0){
-      wrap.appendChild(el("div", { class:"empty-state" }, [
-        el("div",{class:"glyph"},["🗂️"]),
-        el("p", {}, ["まだデッキがありません。上の「＋新しいデッキ」から作成しましょう。"])
-      ]));
+      if(supabaseReady && contentStatus==="loading"){
+        wrap.appendChild(el("div", { class:"empty-state" }, [
+          el("div",{class:"glyph"},["☁️"]),
+          el("p", {}, ["みんなの共有データを読み込み中…"])
+        ]));
+      } else {
+        wrap.appendChild(el("div", { class:"empty-state" }, [
+          el("div",{class:"glyph"},["🗂️"]),
+          el("p", {}, ["まだデッキがありません。上の「＋新しいデッキ」から作成しましょう。"])
+        ]));
+      }
     }
 
     var dataCard = el("div", { class:"card", style:"margin-top:18px;" }, []);
@@ -1057,13 +1273,13 @@
       el("div", { class:"sub" }, [qs.length + " 問 ・ 習熟度 " + deckMastery(deckId) + "%"]),
       el("div", { class:"toolbar" }, [
         el("button", { class:"btn btn-ghost btn-sm", onclick: function(){
-          inputModal("デッキ名を編集", "", "デッキ名", deck.name, function(name){ renameDeck(deckId, name); toast("デッキ名を更新しました","success"); renderRoute(); });
+          inputModal("デッキ名を編集", "", "デッキ名", deck.name, function(name){ renameDeck(deckId, name).then(function(){ toast("デッキ名を更新しました","success"); renderRoute(); }); });
         } }, ["✏️ 名称変更"]),
         el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ exportDeck(deckId); } }, ["📤 エクスポート"]),
         el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ startImport(deckId); } }, ["📥 インポート"]),
         el("button", { class:"btn btn-danger btn-sm", onclick: function(){
           confirmModal("デッキを削除しますか？", "「"+deck.name+"」と、含まれる"+qs.length+"問がすべて削除されます。", function(){
-            deleteDeck(deckId); toast("デッキを削除しました","success"); setRoute("dashboard");
+            deleteDeck(deckId).then(function(){ toast("デッキを削除しました","success"); setRoute("dashboard"); });
           });
         } }, ["🗑 削除"])
       ])
@@ -1087,7 +1303,7 @@
           el("div", { class:"qactions" }, [
             el("button", { class:"btn btn-ghost btn-sm", onclick: function(q){ return function(){ questionFormModal(deckId, q); }; }(q) }, ["編集"]),
             el("button", { class:"btn btn-danger btn-sm", onclick: function(q){ return function(){
-              confirmModal("問題を削除しますか？", "「"+q.question+"」を削除します。", function(){ deleteQuestion(q.id); toast("問題を削除しました","success"); renderRoute(); });
+              confirmModal("問題を削除しますか？", "「"+q.question+"」を削除します。", function(){ deleteQuestion(q.id).then(function(){ toast("問題を削除しました","success"); renderRoute(); }); });
             }; }(q) }, ["削除"])
           ])
         ]));
@@ -1105,8 +1321,19 @@
     downloadJSON({ deck: deck.name, questions: qs }, deck.name.replace(/[\\/:*?"<>|]/g,"_") + ".json");
     toast("エクスポートしました","success");
   }
-  function exportAll(){ downloadJSON(DB, "flashcard_db_export.json"); toast("全データをエクスポートしました","success"); }
-  function exportSubjectB(){ downloadJSON({ subjectB: DB.subjectB }, "subjectb_export.json"); toast("エクスポートしました","success"); }
+  function exportAll(){
+    var plain = {
+      decks: DB.decks.map(function(d){ return { id:d.id, name:d.name, color:d.color }; }),
+      questions: DB.questions.map(function(q){ return { deckId:q.deckId, question:q.question, choices:q.choices, correctIndex:q.correctIndex, explanation:q.explanation }; })
+    };
+    downloadJSON(plain, "flashcard_db_export.json");
+    toast("全データをエクスポートしました","success");
+  }
+  function exportSubjectB(){
+    var plain = DB.subjectB.map(function(s){ return { title:s.title, questionText:s.questionText, choices:s.choices, correctIndex:s.correctIndex, explanation:s.explanation }; });
+    downloadJSON({ subjectB: plain }, "subjectb_export.json");
+    toast("エクスポートしました","success");
+  }
   function startImport(deckId){ fileImportTarget = deckId; var input = document.getElementById("file-input"); input.value = ""; input.click(); }
   function startImportSubjectB(){ fileImportTarget = "subjectb"; var input = document.getElementById("file-input"); input.value = ""; input.click(); }
   document.getElementById("file-input").addEventListener("change", function(ev){
@@ -1136,10 +1363,12 @@
   function importSubjectBData(data){
     var list = Array.isArray(data) ? data : (Array.isArray(data.subjectB) ? data.subjectB : null);
     if(!list){ toast("対応していない形式のJSONです","error"); return; }
-    var added = 0;
-    list.forEach(function(item){ var n = normalizeSubjectBItem(item); if(n){ addSubjectB(n); added++; } });
-    toast("科目B問題を "+added+" 件追加しました","success");
-    renderRoute();
+    var items = list.map(normalizeSubjectBItem).filter(Boolean);
+    if(items.length===0){ toast("インポートできる問題がありませんでした","error"); return; }
+    Promise.all(items.map(function(n){ return addSubjectB(n); })).then(function(){
+      toast("科目B問題を "+items.length+" 件追加しました","success");
+      renderRoute();
+    }).catch(function(){ toast("インポート中にエラーが発生しました","error"); });
   }
   function normalizeQuestionItem(item){
     if(!item || !item.question || !Array.isArray(item.choices) || item.choices.length!==4) return null;
@@ -1147,32 +1376,44 @@
     return { question: String(item.question), choices: item.choices.map(String), correctIndex: ci, explanation: item.explanation ? String(item.explanation) : "" };
   }
   function importData(data, targetDeckId){
-    var addedQ = 0, addedD = 0;
     if(data && data.deck && Array.isArray(data.questions)){
-      var deckId = targetDeckId;
-      if(!deckId){
-        var existing = DB.decks.find(function(d){ return d.name===data.deck; });
-        deckId = existing ? existing.id : addDeck(data.deck).id;
-        if(!existing) addedD++;
-      }
-      data.questions.forEach(function(item){ var n = normalizeQuestionItem(item); if(n){ addQuestion(deckId, n); addedQ++; } });
+      var existing = DB.decks.find(function(d){ return d.name===data.deck; });
+      var deckPromise = targetDeckId ? Promise.resolve(targetDeckId)
+        : (existing ? Promise.resolve(existing.id) : addDeck(data.deck).then(function(d){ return d.id; }));
+      deckPromise.then(function(deckId){
+        var items = data.questions.map(normalizeQuestionItem).filter(Boolean);
+        return Promise.all(items.map(function(n){ return addQuestion(deckId, n); })).then(function(){
+          toast("インポート完了：問題 "+items.length+" 件を追加","success");
+          renderRoute();
+        });
+      }).catch(function(){ toast("インポート中にエラーが発生しました","error"); });
     } else if(data && Array.isArray(data.decks) && Array.isArray(data.questions)){
-      var idMap = {};
-      data.decks.forEach(function(d){
-        var existing = DB.decks.find(function(x){ return x.name===d.name; });
-        if(existing){ idMap[d.id] = existing.id; } else { var nd = addDeck(d.name); idMap[d.id] = nd.id; addedD++; }
+      var deckMapPromises = data.decks.map(function(d){
+        var ex = DB.decks.find(function(x){ return x.name===d.name; });
+        if(ex) return Promise.resolve({ origId:d.id, newId:ex.id, added:false });
+        return addDeck(d.name).then(function(nd){ return { origId:d.id, newId:nd.id, added:true }; });
       });
-      data.questions.forEach(function(q){
-        var mapped = idMap[q.deckId]; if(!mapped) return;
-        var n = normalizeQuestionItem(q); if(n){ addQuestion(mapped, n); addedQ++; }
-      });
+      Promise.all(deckMapPromises).then(function(mappings){
+        var idMap = {}, addedD = 0;
+        mappings.forEach(function(m){ idMap[m.origId] = m.newId; if(m.added) addedD++; });
+        var qTasks = data.questions.map(function(q){
+          var mapped = idMap[q.deckId]; if(!mapped) return null;
+          var n = normalizeQuestionItem(q); if(!n) return null;
+          return addQuestion(mapped, n);
+        }).filter(Boolean);
+        return Promise.all(qTasks).then(function(results){
+          toast("インポート完了：デッキ "+addedD+" 件、問題 "+results.length+" 件を追加","success");
+          renderRoute();
+        });
+      }).catch(function(){ toast("インポート中にエラーが発生しました","error"); });
     } else if(Array.isArray(data)){
-      var deckId2 = targetDeckId;
-      if(!deckId2){ toast("デッキ未指定の一覧はデッキ画面からインポートしてください","error"); return; }
-      data.forEach(function(item){ var n = normalizeQuestionItem(item); if(n){ addQuestion(deckId2, n); addedQ++; } });
-    } else { toast("対応していない形式のJSONです","error"); return; }
-    toast("インポート完了：デッキ "+addedD+" 件、問題 "+addedQ+" 件を追加","success");
-    renderRoute();
+      if(!targetDeckId){ toast("デッキ未指定の一覧はデッキ画面からインポートしてください","error"); return; }
+      var items2 = data.map(normalizeQuestionItem).filter(Boolean);
+      Promise.all(items2.map(function(n){ return addQuestion(targetDeckId, n); })).then(function(){
+        toast("インポート完了：問題 "+items2.length+" 件を追加","success");
+        renderRoute();
+      }).catch(function(){ toast("インポート中にエラーが発生しました","error"); });
+    } else { toast("対応していない形式のJSONです","error"); }
   }
 
   /* ---------- Study setup ---------- */
@@ -1316,10 +1557,9 @@
     var elapsed = Date.now() - (session.shownAt || Date.now());
     session.questionTimes.push(elapsed);
     var correct = origIdx === q.correctIndex;
-    q.seenCount++;
-    if(correct){ q.correctCount++; q.level = Math.min(5, q.level+1); session.correct++; }
-    else { q.wrongCount++; q.level = Math.max(0, q.level-2); session.wrong++; session.missed.push(q.id); }
-    saveDB();
+    var p = bumpProgress(q.id, correct);
+    q.level = p.level; q.seenCount = p.seenCount; q.correctCount = p.correctCount; q.wrongCount = p.wrongCount;
+    if(correct){ session.correct++; } else { session.wrong++; session.missed.push(q.id); }
     renderRoute();
   }
   function nextQuestion(){
@@ -1582,7 +1822,13 @@
   }
 
   /* ============ Init ============ */
-  renderRoute();
+  renderRoute(); // 読み込み中でも先に画面の骨組みを表示
+  if(supabaseReady){
+    fetchAllContent().then(function(){ setupRealtime(); renderRoute(); });
+  } else {
+    DB = loadLocalContent();
+    renderRoute();
+  }
 })();
 </script>
 </body>

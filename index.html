@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#EFF5FB">
 <title>暗記カード帳 | 四択記憶管理アプリ</title>
-  <!-- headタグの中に追記 -->
+<!-- headタグの中に追記 -->
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#002147">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&family=Zen+Maru+Gothic:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 
 <!-- Supabase (無料BaaS) : Authentication + Database -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -52,6 +52,7 @@
     --radius: 16px;
     --font-display: 'M PLUS Rounded 1c', sans-serif;
     --font-body: 'Zen Maru Gothic', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
   }
   *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
   html,body{ margin:0; padding:0; }
@@ -291,6 +292,32 @@
   .history-item .hi-meta{ font-size:10.5px; color: var(--ink-faint); margin-top:2px; }
   .setup-banner{ background: var(--blue-pale); border-radius:12px; padding:11px 13px; font-size:12px; color: var(--blue-dark); margin-bottom:14px; line-height:1.6; }
 
+  /* ---------- Subject B (トレース問題) ---------- */
+  .sb-item{ background: var(--surface-soft); border:1px solid var(--line); border-radius:12px; padding:12px 13px; margin-bottom:8px; cursor:pointer; }
+  .sb-item .sb-title{ font-weight:700; font-size:13.5px; margin-bottom:4px; }
+  .sb-item .sb-preview{ font-family: var(--font-mono); font-size:11px; color: var(--ink-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sb-item .sb-actions{ display:flex; gap:6px; margin-top:8px; }
+
+  .sb-split{ display:flex; gap:8px; align-items:stretch; }
+  .sb-panel{ background: var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+  .sb-panel-q{ flex: 1.5; }
+  .sb-panel-v{ flex: 1; }
+  .sb-panel-head{ font-size:10.5px; font-weight:800; color: var(--blue-dark); background: var(--blue-pale); padding:7px 10px; display:flex; align-items:center; justify-content:space-between; }
+  .sb-lines{ flex:1; overflow-y:auto; padding:8px 6px; max-height: 46vh; }
+  .sb-line{ font-family: var(--font-mono); font-size:12.5px; white-space:pre-wrap; word-break:break-all; color: var(--ink-faint); padding:3px 8px; border-radius:6px; border-left:3px solid transparent; cursor:pointer; line-height:1.7; }
+  .sb-line.current{ color: var(--ink); background: var(--blue-pale); border-left-color: var(--blue); font-weight:700; }
+  .sb-line .caret{ float:right; color: var(--blue-dark); font-weight:800; }
+  .sb-line.empty{ min-height:8px; }
+  .sb-linectrl{ display:flex; gap:6px; padding:6px 8px; border-top:1px solid var(--line); justify-content:center; }
+  .sb-memo{ flex:1; width:100%; border:none; resize:none; padding:9px 10px; font-family: var(--font-mono); font-size:12.5px; background: var(--surface); color: var(--ink); outline:none; max-height:46vh; }
+  .sb-toolbar{ display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; background: var(--surface-soft); border:1px solid var(--line); border-radius:12px; padding:9px; }
+  .sb-key{ font-family: var(--font-mono); font-weight:700; font-size:13px; background: var(--surface); border:1px solid var(--line); border-radius:8px; padding:7px 0; cursor:pointer; color: var(--ink); flex:1 0 13%; text-align:center; min-width:32px; }
+  .sb-key:active{ background: var(--blue-pale); border-color: var(--blue); }
+  .sb-key-del{ color: var(--red); border-color: rgba(226,100,90,.3); }
+  .sb-key-del:active{ background: var(--red-pale); border-color: var(--red); }
+  .sb-answer{ margin-top:14px; background: var(--green-pale); border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.7; color:#1F7A50; font-family: var(--font-mono); white-space:pre-wrap; }
+  .sb-nav{ display:flex; justify-content:space-between; gap:8px; margin-top:16px; }
+
   @media (max-width: 380px){
     .deck-grid{ grid-template-columns: 1fr 1fr; }
     .rank-badge{ width:76px; height:76px; font-size:24px; }
@@ -334,7 +361,7 @@
         「Project URL」と「anon public key」を下に貼り付けてください
      設定が済むまではオフライン（ローカル保存）のみで通常通り使えます。
   ============================================================ */
-  var supabaseUrl = "https://ntpicjohzsldfzogwjyo.supabase.co/rest/v1/";
+  var supabaseUrl = "https://ntpicjohzsldfzogwjyo.supabase.co";
   var supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50cGljam9oenNsZGZ6b2d3anlvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyNjAwNjEsImV4cCI6MjA5OTgzNjA2MX0.I4jA0USzUwZtYcr_1oQtxVL9b18A8TO-KYKeoHp6c7k";
 
   var supabaseReady = false;
@@ -377,17 +404,30 @@
   var authError = "";
 
   /* ============ DB layer (local) ============ */
-  function defaultDB(){ return { version: 1, decks: [], questions: [] }; }
+  function defaultDB(){ return { version: 1, decks: [], questions: [], subjectB: [] }; }
   function migrate(db){
     if(!db || typeof db !== "object") return defaultDB();
     if(!Array.isArray(db.decks)) db.decks = [];
     if(!Array.isArray(db.questions)) db.questions = [];
+    if(!Array.isArray(db.subjectB)) db.subjectB = [];
     db.questions.forEach(function(q){
       if(typeof q.level !== "number") q.level = 0;
       if(typeof q.seenCount !== "number") q.seenCount = 0;
       if(typeof q.correctCount !== "number") q.correctCount = 0;
       if(typeof q.wrongCount !== "number") q.wrongCount = 0;
       if(typeof q.explanation !== "string") q.explanation = "";
+    });
+    db.subjectB.forEach(function(s){
+      if(typeof s.title !== "string") s.title = "";
+      if(typeof s.questionText !== "string") s.questionText = "";
+      if(typeof s.explanation !== "string") s.explanation = s.answerText || "";
+      if(!Array.isArray(s.choices) || s.choices.length<2) s.choices = ["","","",""];
+      if(typeof s.correctIndex !== "number") s.correctIndex = 0;
+      if(typeof s.level !== "number") s.level = 0;
+      if(typeof s.seenCount !== "number") s.seenCount = 0;
+      if(typeof s.correctCount !== "number") s.correctCount = 0;
+      if(typeof s.wrongCount !== "number") s.wrongCount = 0;
+      delete s.answerText;
     });
     db.version = 1;
     return db;
@@ -432,6 +472,16 @@
     pokeSamples.forEach(function(s, i){
       db.questions.push({ id: uid(), deckId: deckId2, question: s.q, choices: s.c, correctIndex: s.a, explanation: s.e, level:0, seenCount:0, correctCount:0, wrongCount:0, createdAt: Date.now()+2+i });
     });
+
+    db.subjectB.push({
+      id: uid(),
+      title: "サンプル：合計値を求めるループ",
+      questionText: "整数型: i, sum\nsum ← 0\nfor (i を 1 から 5 まで 1 ずつ増やす)\n    sum ← sum + i\nendfor\n\nこの処理が終了したとき、sum の値はどれか。",
+      choices: ["10","15","20","25"], correctIndex: 1,
+      explanation: "sum は 1+2+3+4+5 = 15 になる。\ni=1: sum=1\ni=2: sum=3\ni=3: sum=6\ni=4: sum=10\ni=5: sum=15",
+      level:0, seenCount:0, correctCount:0, wrongCount:0,
+      createdAt: Date.now()+20
+    });
     return db;
   }
 
@@ -455,6 +505,30 @@
     saveDB();
   }
   function deleteQuestion(id){ DB.questions = DB.questions.filter(function(q){ return q.id!==id; }); saveDB(); }
+
+  /* ---------- Subject B (トレース問題) ops ---------- */
+  function getSubjectB(id){ return DB.subjectB.find(function(s){ return s.id===id; }); }
+  function addSubjectB(data){
+    var s = {
+      id: uid(), title: data.title||"", questionText: data.questionText,
+      choices: data.choices || ["","","",""], correctIndex: typeof data.correctIndex==="number" ? data.correctIndex : 0,
+      explanation: data.explanation||"",
+      level:0, seenCount:0, correctCount:0, wrongCount:0, createdAt: Date.now()
+    };
+    DB.subjectB.push(s); saveDB(); return s;
+  }
+  function updateSubjectB(id, data){
+    var s = getSubjectB(id); if(!s) return;
+    s.title = data.title||""; s.questionText = data.questionText;
+    s.choices = data.choices || ["","","",""]; s.correctIndex = typeof data.correctIndex==="number" ? data.correctIndex : 0;
+    s.explanation = data.explanation||"";
+    saveDB();
+  }
+  function deleteSubjectB(id){ DB.subjectB = DB.subjectB.filter(function(s){ return s.id!==id; }); saveDB(); }
+  function subjectBHasQuiz(s){ return Array.isArray(s.choices) && s.choices.length>=2 && s.choices.every(function(c){ return c && c.trim()!==""; }); }
+  function subjectBMemoKey(id){ return "sb_memo_" + id; }
+  function loadSubjectBMemo(id){ try{ return localStorage.getItem(subjectBMemoKey(id)) || ""; }catch(e){ return ""; } }
+  function saveSubjectBMemo(id, text){ try{ localStorage.setItem(subjectBMemoKey(id), text); }catch(e){} }
 
   function deckMastery(deckId){
     var qs = deckQuestions(deckId);
@@ -594,6 +668,279 @@
     openModal(box);
   }
 
+  /* ---------- Subject B (トレース問題) ---------- */
+  var sbLineState = { id: null, index: 0 };
+
+  function viewSubjectBList(){
+    var wrap = el("div", {}, []);
+    wrap.appendChild(el("div", { class:"section-title" }, ["科目B対策：トレース問題", el("span",{class:"count"},["("+DB.subjectB.length+"問)"])]));
+    wrap.appendChild(el("div", { style:"font-size:12px;color:var(--ink-soft);margin-bottom:14px;line-height:1.6;" }, [
+      "擬似言語の問題文と、右側の変数メモ欄をセットで登録できます。ノートを使わずにスマホ上でトレースの練習ができます。"
+    ]));
+    var card = el("div", { class:"card" }, []);
+    card.appendChild(el("div", { class:"toolbar", style:"margin-top:0;margin-bottom:14px;" }, [
+      el("button", { class:"btn btn-primary btn-sm", onclick: function(){ subjectBFormModal(null); } }, ["＋ 問題を追加"]),
+      el("button", { class:"btn btn-ghost btn-sm", onclick: startImportSubjectB }, ["📥 インポート"]),
+      el("button", { class:"btn btn-ghost btn-sm", onclick: exportSubjectB }, ["📤 エクスポート"])
+    ]));
+    if(DB.subjectB.length===0){
+      card.appendChild(el("div", { class:"empty-state" }, [ el("div",{class:"glyph"},["🧮"]), el("p",{},["まだ問題がありません。「＋問題を追加」から登録しましょう。"]) ]));
+    } else {
+      DB.subjectB.slice().sort(function(a,b){ return b.createdAt-a.createdAt; }).forEach(function(s){
+        var firstLine = (s.questionText||"").split("\n")[0] || "";
+        var dots = el("div", { class:"level-dots" }, []);
+        for(var i=0;i<5;i++) dots.appendChild(el("i", { class: i<s.level ? "on" : "" }, []));
+        var item = el("div", { class:"sb-item" }, [
+          el("div", { class:"sb-title" }, [s.title || "（無題の問題）"]),
+          el("div", { class:"sb-preview" }, [firstLine]),
+          dots,
+          el("div", { class:"sb-actions" }, [
+            el("button", { class:"btn btn-primary btn-sm", onclick: function(ev){ ev.stopPropagation(); setRoute("subjectb:"+s.id); } }, ["学習する"]),
+            el("button", { class:"btn btn-ghost btn-sm", onclick: function(ev){ ev.stopPropagation(); subjectBFormModal(s); } }, ["編集"]),
+            el("button", { class:"btn btn-danger btn-sm", onclick: function(ev){ ev.stopPropagation();
+              confirmModal("問題を削除しますか？", "「"+(s.title||"無題の問題")+"」を削除します。", function(){ deleteSubjectB(s.id); toast("削除しました","success"); renderRoute(); });
+            } }, ["削除"])
+          ])
+        ]);
+        item.addEventListener("click", function(){ setRoute("subjectb:"+s.id); });
+        card.appendChild(item);
+      });
+    }
+    wrap.appendChild(card);
+    return wrap;
+  }
+
+  function subjectBFormModal(existing){
+    var isEdit = !!existing;
+    var titleInput = el("input", { type:"text", placeholder:"（任意）問題のタイトル・出典など" });
+    titleInput.value = existing ? existing.title : "";
+    var qInput = el("textarea", { rows:"8", placeholder:"擬似言語の問題文を入力（改行はそのままトレース表示に反映されます）", style:"font-family:var(--font-mono);font-size:13px;" }, []);
+    qInput.value = existing ? existing.questionText : "";
+
+    var choiceData = (existing && existing.choices && existing.choices.length)
+      ? existing.choices.map(function(c,i){ return { value: c, correct: existing.correctIndex===i }; })
+      : [{value:"",correct:true},{value:"",correct:false},{value:"",correct:false},{value:"",correct:false}];
+
+    var choiceListEl = el("div", {}, []);
+    function renderChoiceRows(){
+      choiceListEl.innerHTML = "";
+      choiceData.forEach(function(cd, idx){
+        var radio = el("input", { type:"radio", name:"sb-correct-choice" });
+        radio.checked = cd.correct;
+        radio.addEventListener("change", function(){ choiceData.forEach(function(x){ x.correct=false; }); cd.correct=true; });
+        var ci = el("input", { type:"text", placeholder:"選択肢 " + (idx+1) });
+        ci.value = cd.value;
+        ci.addEventListener("input", function(){ cd.value = ci.value; });
+        var row = [radio, ci];
+        if(choiceData.length>2){
+          row.push(el("button", { class:"btn btn-danger btn-sm", onclick: function(){
+            choiceData.splice(idx,1);
+            if(!choiceData.some(function(x){ return x.correct; })) choiceData[0].correct = true;
+            renderChoiceRows();
+          } }, ["－"]));
+        }
+        choiceListEl.appendChild(el("div", { class:"choice-row" }, row));
+      });
+    }
+    renderChoiceRows();
+    var addChoiceBtn = el("button", { class:"btn btn-ghost btn-sm", style:"margin-top:4px;", onclick: function(){
+      if(choiceData.length<10){ choiceData.push({value:"",correct:false}); renderChoiceRows(); }
+    } }, ["＋ 選択肢を追加"]);
+
+    var expInput = el("textarea", { rows:"4", placeholder:"（任意）解答の根拠・トレースの解説など", style:"font-family:var(--font-mono);font-size:13px;" }, []);
+    expInput.value = existing ? existing.explanation : "";
+    function submit(){
+      var questionText = qInput.value.trim();
+      if(!questionText){ qInput.style.borderColor = "var(--red)"; return; }
+      var choices = choiceData.map(function(c){ return c.value.trim(); });
+      var correctIndex = 0;
+      choiceData.forEach(function(c,idx){ if(c.correct) correctIndex = idx; });
+      var data = { title: titleInput.value.trim(), questionText: questionText, choices: choices, correctIndex: correctIndex, explanation: expInput.value.trim() };
+      if(isEdit){ updateSubjectB(existing.id, data); toast("更新しました","success"); }
+      else { addSubjectB(data); toast("問題を追加しました","success"); }
+      closeModal(); renderRoute();
+    }
+    var box = el("div", { class:"modal-box" }, [
+      el("h3", {}, [isEdit ? "問題を編集" : "科目B問題を追加"]),
+      el("label", { class:"field-label" }, ["タイトル"]), titleInput,
+      el("label", { class:"field-label" }, ["問題文（擬似言語）"]), qInput,
+      el("label", { class:"field-label" }, ["選択肢（任意・実際の試験に合わせて2〜10個まで増減できます。左のラジオボタンで正解を選択）"]),
+      el("div", {}, [choiceListEl, addChoiceBtn]),
+      el("label", { class:"field-label" }, ["解説（任意）"]), expInput,
+      el("div", { class:"modal-actions" }, [
+        el("button", { class:"btn btn-ghost", onclick: closeModal }, ["キャンセル"]),
+        el("button", { class:"btn btn-primary", onclick: submit }, [isEdit ? "更新する" : "追加する"])
+      ])
+    ]);
+    openModal(box);
+  }
+
+  var SB_KEYS = ["i","j","k","n","x","y","=","==","≠","+","-","*","/","(",")","[","]",",","0","1","2","3","4","5","6","7","8","9","⌫"];
+
+  var sbState = { id: null, lineIndex: 0, answered:false, selected:null, order:null };
+  function sbResetIfNeeded(id){
+    if(sbState.id !== id){
+      var item = getSubjectB(id);
+      var n = (item && Array.isArray(item.choices)) ? item.choices.length : 4;
+      sbState = { id:id, lineIndex:0, answered:false, selected:null, order: shuffle(Array.from({length:n}, function(_,i){ return i; })) };
+    }
+  }
+  function sbSelectAnswer(id, origIdx){
+    if(sbState.answered) return;
+    var item = getSubjectB(id); if(!item) return;
+    sbState.answered = true; sbState.selected = origIdx;
+    var correct = origIdx === item.correctIndex;
+    item.seenCount++;
+    if(correct){ item.correctCount++; item.level = Math.min(5, item.level+1); }
+    else { item.wrongCount++; item.level = Math.max(0, item.level-2); }
+    saveDB();
+    renderRoute();
+  }
+
+  function viewSubjectBStudy(id){
+    var item = getSubjectB(id);
+    if(!item){ setRoute("subjectb"); return el("div"); }
+    sbResetIfNeeded(id);
+    var lines = item.questionText.split("\n");
+
+    var wrap = el("div", {}, []);
+    wrap.appendChild(el("button", { class:"btn btn-ghost btn-sm", style:"margin-bottom:12px;", onclick: function(){ setRoute("subjectb"); } }, ["← 一覧へ戻る"]));
+    var titleDots = el("div", { class:"level-dots" }, []);
+    for(var di=0; di<5; di++) titleDots.appendChild(el("i", { class: di<item.level ? "on" : "" }, []));
+    wrap.appendChild(el("div", { class:"deck-header" }, [
+      el("h2", { style:"font-size:17px;" }, [item.title || "（無題の問題）"]),
+      titleDots,
+      el("div", { class:"sub" }, ["問題文の行をタップ、または下の矢印で「今読んでいる行」を追えます"])
+    ]));
+
+    var split = el("div", { class:"sb-split" }, []);
+
+    /* --- 左：問題文パネル（読み進めガイド付き） --- */
+    var qPanel = el("div", { class:"sb-panel sb-panel-q" }, []);
+    qPanel.appendChild(el("div", { class:"sb-panel-head" }, ["問題文", el("span",{},[(sbState.lineIndex+1)+" / "+lines.length])]));
+    var linesWrap = el("div", { class:"sb-lines", id:"sb-lines-wrap" }, []);
+    lines.forEach(function(line, idx){
+      var isCurrent = idx === sbState.lineIndex;
+      var lineEl = el("div", { class:"sb-line" + (isCurrent?" current":"") + (line.trim()===""?" empty":""), onclick: function(){ sbState.lineIndex = idx; renderRoute(); } }, [
+        line.trim()==="" ? "\u00A0" : line,
+        isCurrent ? el("span", { class:"caret" }, ["◀"]) : null
+      ]);
+      linesWrap.appendChild(lineEl);
+    });
+    qPanel.appendChild(linesWrap);
+    qPanel.appendChild(el("div", { class:"sb-linectrl" }, [
+      el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ sbState.lineIndex = Math.max(0, sbState.lineIndex-1); renderRoute(); } }, ["▲ 前の行"]),
+      el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ sbState.lineIndex = Math.min(lines.length-1, sbState.lineIndex+1); renderRoute(); } }, ["▼ 次の行"])
+    ]));
+    split.appendChild(qPanel);
+
+    /* --- 右：変数メモパネル --- */
+    var vPanel = el("div", { class:"sb-panel sb-panel-v" }, []);
+    vPanel.appendChild(el("div", { class:"sb-panel-head" }, [
+      "変数メモ",
+      el("span", { style:"cursor:pointer;", onclick: function(){
+        confirmModal("メモを消去しますか？", "この問題の変数メモをすべて消去します。", function(){ saveSubjectBMemo(id, ""); toast("メモを消去しました","success"); renderRoute(); });
+      } }, ["🗑"])
+    ]));
+    var memoInput = el("textarea", { class:"sb-memo", placeholder:"i=1\nsum=1\n…のように自由にメモできます" }, []);
+    memoInput.value = loadSubjectBMemo(id);
+    memoInput.id = "sb-memo-input";
+    memoInput.addEventListener("input", function(){ saveSubjectBMemo(id, memoInput.value); });
+    vPanel.appendChild(memoInput);
+    split.appendChild(vPanel);
+
+    wrap.appendChild(split);
+
+    /* --- クイック入力ツールバー（バックスペースでミスタイプもすぐ修正可能） --- */
+    var toolbar = el("div", { class:"sb-toolbar" }, []);
+    SB_KEYS.forEach(function(k){
+      var isDel = k === "⌫";
+      toolbar.appendChild(el("button", { class:"sb-key" + (isDel?" sb-key-del":""), onclick: function(){ isDel ? deleteAtCursor() : insertAtCursor(k); } }, [k]));
+    });
+    wrap.appendChild(toolbar);
+
+    /* --- 解答（四択・他の学習と同じ形式） --- */
+    var quizCard = el("div", { class:"card", style:"margin-top:16px;" }, []);
+    quizCard.appendChild(el("div", { class:"section-title" }, ["解答を選択"]));
+    if(subjectBHasQuiz(item)){
+      var choicesWrap = el("div", { class:"choices" }, []);
+      sbState.order.forEach(function(origIdx, displayIdx){
+        var btn = el("button", { class:"choice-btn" }, [ el("span", { class:"num" }, [String(displayIdx+1)]), el("span", {}, [item.choices[origIdx]]) ]);
+        btn.disabled = sbState.answered;
+        if(sbState.answered){
+          if(origIdx === item.correctIndex) btn.classList.add("correct");
+          else if(origIdx === sbState.selected) btn.classList.add("wrong");
+          else btn.classList.add("dim");
+        }
+        btn.addEventListener("click", function(){ sbSelectAnswer(id, origIdx); });
+        choicesWrap.appendChild(btn);
+      });
+      quizCard.appendChild(choicesWrap);
+      if(sbState.answered){
+        var isCorrect = sbState.selected === item.correctIndex;
+        var fb = el("div", { class:"feedback-bar " + (isCorrect?"correct":"wrong"), style:"margin-top:14px;" }, [ el("div", { class:"fb-title" }, [isCorrect ? "○ 正解！" : "× 不正解"]) ]);
+        if(!isCorrect) fb.appendChild(el("div", {}, ["正解: " + item.choices[item.correctIndex]]));
+        if(item.explanation) fb.appendChild(el("div", {}, [item.explanation]));
+        quizCard.appendChild(fb);
+        quizCard.appendChild(el("button", { class:"btn btn-ghost btn-sm", style:"margin-top:12px;", onclick: function(){
+          sbState.answered=false; sbState.selected=null;
+          sbState.order = shuffle(Array.from({length:item.choices.length}, function(_,i){ return i; }));
+          renderRoute();
+        } }, ["もう一度解答する"]));
+      }
+    } else {
+      quizCard.appendChild(el("div", { style:"font-size:12px;color:var(--ink-faint);line-height:1.6;" }, [
+        "四択の選択肢が未設定です。「編集」からこの問題に選択肢を追加すると、他の学習と同じように四択で解答できるようになります。"
+      ]));
+      if(item.explanation){
+        quizCard.appendChild(el("button", { class:"btn btn-ghost btn-sm", style:"margin-top:10px;", onclick: function(){
+          var box = document.getElementById("sb-answer-box");
+          if(box) box.style.display = box.style.display==="none" ? "block" : "none";
+        } }, ["解答・解説を表示 / 非表示"]));
+        quizCard.appendChild(el("div", { class:"sb-answer", id:"sb-answer-box", style:"display:none;" }, [item.explanation]));
+      }
+    }
+    wrap.appendChild(quizCard);
+
+    /* --- 前後の問題への移動 --- */
+    var ordered = DB.subjectB.slice().sort(function(a,b){ return b.createdAt-a.createdAt; });
+    var curIdx = ordered.findIndex(function(x){ return x.id===id; });
+    var prevItem = curIdx>0 ? ordered[curIdx-1] : null;
+    var nextItem = curIdx>=0 && curIdx<ordered.length-1 ? ordered[curIdx+1] : null;
+    wrap.appendChild(el("div", { class:"sb-nav" }, [
+      prevItem ? el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ setRoute("subjectb:"+prevItem.id); } }, ["← 前の問題"]) : el("span", {}, []),
+      el("button", { class:"btn btn-danger btn-sm", onclick: function(){
+        confirmModal("問題を削除しますか？", "「"+(item.title||"無題の問題")+"」を削除します。", function(){ deleteSubjectB(id); toast("削除しました","success"); setRoute("subjectb"); });
+      } }, ["削除"]),
+      nextItem ? el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ setRoute("subjectb:"+nextItem.id); } }, ["次の問題 →"]) : el("span", {}, [])
+    ]));
+
+    return wrap;
+
+    function insertAtCursor(text){
+      var ta = document.getElementById("sb-memo-input");
+      if(!ta) return;
+      var start = ta.selectionStart, end = ta.selectionEnd;
+      var val = ta.value;
+      ta.value = val.slice(0,start) + text + val.slice(end);
+      var newPos = start + text.length;
+      ta.focus(); ta.setSelectionRange(newPos, newPos);
+      saveSubjectBMemo(id, ta.value);
+    }
+    function deleteAtCursor(){
+      var ta = document.getElementById("sb-memo-input");
+      if(!ta) return;
+      var start = ta.selectionStart, end = ta.selectionEnd;
+      var val = ta.value;
+      var newPos;
+      if(start !== end){ ta.value = val.slice(0,start) + val.slice(end); newPos = start; }
+      else if(start > 0){ ta.value = val.slice(0,start-1) + val.slice(start); newPos = start-1; }
+      else { newPos = 0; }
+      ta.focus(); ta.setSelectionRange(newPos, newPos);
+      saveSubjectBMemo(id, ta.value);
+    }
+  }
+
   /* ============ Rank calculation ============ */
   function computeRank(accuracyPct, avgSeconds){
     var timeFactor;
@@ -631,6 +978,8 @@
     else if(route === "study") root.appendChild(viewStudySession());
     else if(route === "study-result") root.appendChild(viewStudyResult());
     else if(route === "account") root.appendChild(viewAccount());
+    else if(route === "subjectb") root.appendChild(viewSubjectBList());
+    else if(route.indexOf("subjectb:")===0) root.appendChild(viewSubjectBStudy(route.slice(9)));
     else root.appendChild(viewDashboard());
   }
 
@@ -640,6 +989,7 @@
     var tabs = [
       { key:"dashboard", icon:"🏠", label:"ホーム", match: function(){ return route==="dashboard" || route.indexOf("deck:")===0; } },
       { key:"study-setup", icon:"📖", label:"学習", match: function(){ return route==="study-setup" || route==="study" || route==="study-result"; } },
+      { key:"subjectb", icon:"🧮", label:"科目B", match: function(){ return route==="subjectb" || route.indexOf("subjectb:")===0; } },
       { key:"account", icon:"👤", label:"マイページ", match: function(){ return route==="account"; } }
     ];
     tabs.forEach(function(t){
@@ -756,16 +1106,41 @@
     toast("エクスポートしました","success");
   }
   function exportAll(){ downloadJSON(DB, "flashcard_db_export.json"); toast("全データをエクスポートしました","success"); }
+  function exportSubjectB(){ downloadJSON({ subjectB: DB.subjectB }, "subjectb_export.json"); toast("エクスポートしました","success"); }
   function startImport(deckId){ fileImportTarget = deckId; var input = document.getElementById("file-input"); input.value = ""; input.click(); }
+  function startImportSubjectB(){ fileImportTarget = "subjectb"; var input = document.getElementById("file-input"); input.value = ""; input.click(); }
   document.getElementById("file-input").addEventListener("change", function(ev){
     var file = ev.target.files[0]; if(!file) return;
     var reader = new FileReader();
     reader.onload = function(){
-      try{ var data = JSON.parse(reader.result); importData(data, fileImportTarget); }
+      try{
+        var data = JSON.parse(reader.result);
+        if(fileImportTarget === "subjectb") importSubjectBData(data);
+        else importData(data, fileImportTarget);
+      }
       catch(e){ toast("JSONの読み込みに失敗しました","error"); }
     };
     reader.readAsText(file);
   });
+  function normalizeSubjectBItem(item){
+    if(!item || !item.questionText) return null;
+    var choices = Array.isArray(item.choices) ? item.choices.map(String) : ["","","",""];
+    var ci = typeof item.correctIndex==="number" ? item.correctIndex : 0;
+    return {
+      title: item.title ? String(item.title) : "",
+      questionText: String(item.questionText),
+      choices: choices, correctIndex: ci,
+      explanation: item.explanation ? String(item.explanation) : ""
+    };
+  }
+  function importSubjectBData(data){
+    var list = Array.isArray(data) ? data : (Array.isArray(data.subjectB) ? data.subjectB : null);
+    if(!list){ toast("対応していない形式のJSONです","error"); return; }
+    var added = 0;
+    list.forEach(function(item){ var n = normalizeSubjectBItem(item); if(n){ addSubjectB(n); added++; } });
+    toast("科目B問題を "+added+" 件追加しました","success");
+    renderRoute();
+  }
   function normalizeQuestionItem(item){
     if(!item || !item.question || !Array.isArray(item.choices) || item.choices.length!==4) return null;
     var ci = typeof item.correctIndex==="number" ? item.correctIndex : 0;

@@ -1,81 +1,24 @@
 {
-  "subjectB": [
+  "name": "暗記カード帳",
+  "short_name": "暗記カード帳",
+  "description": "四択で覚える記憶管理アプリ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#EFF5FB",
+  "theme_color": "#3E7BFA",
+  "orientation": "portrait-primary",
+  "icons": [
     {
-      "title": "IPA公開問題 令和5年 問1（素数列挙）",
-      "questionText": "関数 findPrimeNumbers は，引数で与えられた整数以下の，全ての素数だけを格納した配列を返す関数である。ここで，引数に与える整数は 2 以上である。（配列の要素番号は1から始まる）\n\n○整数型の配列: findPrimeNumbers(整数型: maxNum)\n  整数型の配列: pnList ← {} // 要素数0の配列\n  整数型: i, j\n  論理型: divideFlag\n  for (i を 2 から  a  まで 1 ずつ増やす)\n    divideFlag ← true\n    /* iの正の平方根の整数部分が2未満のときは，繰返し処理を実行しない */\n    for (j を 2 から iの正の平方根の整数部分 まで 1 ずつ増やす) // α\n      if ( b )\n        divideFlag ← false\n        αの行から始まる繰返し処理を終了する\n      endif\n    endfor\n    if (divideFlag が true と等しい)\n      pnListの末尾 に iの値 を追加する\n    endif\n  endfor\n  return pnList\n\n空欄 a, b に入れる正しい答えの組合せはどれか。",
-      "choices": [
-        "a: maxNum ／ b: i ÷ j の余り が 0 と等しい",
-        "a: maxNum ／ b: i ÷ j の商 が 1 と等しくない",
-        "a: maxNum ＋ 1 ／ b: i ÷ j の余り が 0 と等しい",
-        "a: maxNum ＋ 1 ／ b: i ÷ j の商 が 1 と等しくない"
-      ],
-      "correctIndex": 0,
-      "explanation": "正解はア。maxNum自体も素数判定の対象に含める必要があるためforの上限はmaxNum。また、iがjで割り切れる（余りが0）ときはiは素数ではないのでdivideFlagをfalseにしてループを抜ける。出典：IPA「基本情報技術者試験 科目B 公開問題（令和5年度）」問1。"
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
-      "title": "IPA公開問題 令和5年 問2（再帰的手続きの出力順）",
-      "questionText": "次のプログラムにおいて，手続 proc2 を呼び出すと， a の順に出力される。\n\n○proc1()\n  \"A\" を出力する\n  proc3()\n○proc2()\n  proc3()\n  \"B\" を出力する\n  proc1()\n○proc3()\n  \"C\" を出力する\n\n空欄 a に入れる正しい答えはどれか。",
-      "choices": [
-        "\"A\"，\"B\"，\"B\"，\"C\"",
-        "\"A\"，\"C\"",
-        "\"A\"，\"C\"，\"B\"，\"C\"",
-        "\"B\"，\"A\"，\"B\"，\"C\"",
-        "\"B\"，\"C\"，\"B\"，\"A\"",
-        "\"C\"，\"B\"",
-        "\"C\"，\"B\"，\"A\"",
-        "\"C\"，\"B\"，\"A\"，\"C\""
-      ],
-      "correctIndex": 7,
-      "explanation": "正解はク。proc2()内: まずproc3()呼び出し→\"C\"出力。次に\"B\"を出力。最後にproc1()呼び出し→\"A\"出力→さらにproc3()呼び出し→\"C\"出力。よって C, B, A, C の順。出典：IPA「基本情報技術者試験 科目B 公開問題（令和5年度）」問2。"
-    },
-    {
-      "title": "IPA公開問題 令和5年 問3（クイックソートのトレース）",
-      "questionText": "次の手続 sort は，大域の整数型の配列 data の，引数 first で与えられた要素番号から引数 last で与えられた要素番号までの要素を昇順に整列する。ここで，first ＜ last とする。手続 sort を sort(1, 5) として呼び出すと，/*** α ***/ の行を最初に実行したときの出力は\" a \"となる。（配列の要素番号は1から始まる）\n\n大域: 整数型の配列: data ← {2, 1, 3, 5, 4}\n○sort(整数型: first, 整数型: last)\n  整数型: pivot, i, j\n  pivot ← data[(first ＋ last) ÷ 2 の商]\n  i ← first\n  j ← last\n  while (true)\n    while (data[i] ＜ pivot)\n      i ← i ＋ 1\n    endwhile\n    while (pivot ＜ data[j])\n      j ← j － 1\n    endwhile\n    if (i ≧ j)\n      繰返し処理を終了する\n    endif\n    data[i]とdata[j]の値を入れ替える\n    i ← i ＋ 1\n    j ← j － 1\n  endwhile\n  dataの全要素の値を要素番号の順に空白区切りで出力する /*** α ***/\n  if (first ＜ i － 1)\n    sort(first, i － 1)\n  endif\n  if (j ＋ 1 ＜ last)\n    sort(j ＋ 1, last)\n  endif\n\n空欄 a に入れる正しい答えはどれか。",
-      "choices": ["1 2 3 4 5", "1 2 3 5 4", "2 1 3 4 5", "2 1 3 5 4"],
-      "correctIndex": 3,
-      "explanation": "正解はエ。pivot ← data[3] = 3。while内で i を動かすと data[3]=3 で停止（i=3）、j を動かしても data[3]=3 は pivot より大きくないため j=3 で停止。この時点で i ≧ j が成立するため、値を交換しないまま繰返しを終了する。よって α の行を最初に実行した時点の data は初期状態のまま「2 1 3 5 4」となる。出典：IPA「基本情報技術者試験 科目B 公開問題（令和5年度）」問3。"
-    },
-    {
-      "title": "IPA公開問題 令和5年 問4（ハッシュ表への格納）",
-      "questionText": "関数 add は，引数で指定された正の整数 value を大域の整数型の配列 hashArray に格納する。格納できた場合は true を返し，格納できなかった場合は false を返す。ここで，整数 value を hashArray のどの要素に格納すべきかを，関数 calcHash1 及び calcHash2 を利用して決める。\n手続 test は，関数 add を呼び出して，hashArray に正の整数を格納する。手続 test の処理が終了した直後の hashArray の内容は， a である。\n\n大域: 整数型の配列: hashArray\n○論理型: add(整数型: value)\n  整数型: i ← calcHash1(value)\n  if (hashArray[i] ＝ －1)\n    hashArray[i] ← value\n    return true\n  else\n    i ← calcHash2(value)\n    if (hashArray[i] ＝ －1)\n      hashArray[i] ← value\n      return true\n    endif\n  endif\n  return false\n○整数型: calcHash1(整数型: value)\n  return (value mod hashArrayの要素数) ＋ 1\n○整数型: calcHash2(整数型: value)\n  return ((value ＋ 3) mod hashArrayの要素数) ＋ 1\n○test()\n  hashArray ← {5個の －1}\n  add(3)\n  add(18)\n  add(11)\n\n空欄 a に入れる正しい答えはどれか。",
-      "choices": [
-        "{－1, 3, －1, 18, 11}",
-        "{－1, 11, －1, 3, －1}",
-        "{－1, 11, －1, 18, －1}",
-        "{－1, 18, －1, 3, 11}",
-        "{－1, 18, 11, 3, －1}"
-      ],
-      "correctIndex": 3,
-      "explanation": "正解はエ。add(3): calcHash1(3)=3mod5+1=4→hashArray[4]=3。add(18): calcHash1(18)=18mod5+1=4→埋まっているのでcalcHash2(18)=(18+3)mod5+1=2→hashArray[2]=18。add(11): calcHash1(11)=11mod5+1=2→埋まっているのでcalcHash2(11)=(11+3)mod5+1=5→hashArray[5]=11。結果{－1,18,－1,3,11}。出典：IPA「基本情報技術者試験 科目B 公開問題（令和5年度）」問4。"
-    },
-    {
-      "title": "IPA公開問題 令和5年 問5（コサイン類似度）",
-      "questionText": "コサイン類似度は，二つのベクトルの向きの類似性を測る尺度である。関数 calcCosineSimilarity は，いずれも要素数が n(n≧1) である実数型の配列 vector1 と vector2 を受け取り，二つの配列のコサイン類似度を返す。\n\n○実数型: calcCosineSimilarity(実数型の配列: vector1, 実数型の配列: vector2)\n  実数型: similarity, numerator, denominator, temp ← 0\n  整数型: i\n  numerator ← 0\n  for (i を 1 から vector1の要素数 まで 1 ずつ増やす)\n    numerator ← numerator ＋  a \n  endfor\n  for (i を 1 から vector1の要素数 まで 1 ずつ増やす)\n    temp ← temp ＋ vector1[i]の2乗\n  endfor\n  denominator ← tempの正の平方根\n  temp ← 0\n  for (i を 1 から vector2の要素数 まで 1 ずつ増やす)\n    temp ← temp ＋ vector2[i]の2乗\n  endfor\n  denominator ←  b \n  similarity ← numerator ÷ denominator\n  return similarity\n\n空欄 a, b に入れる正しい答えの組合せはどれか。",
-      "choices": [
-        "a: (vector1[i]×vector2[i])の正の平方根 ／ b: denominator × (tempの正の平方根)",
-        "a: (vector1[i]×vector2[i])の正の平方根 ／ b: denominator ＋ (tempの正の平方根)",
-        "a: (vector1[i]×vector2[i])の正の平方根 ／ b: tempの正の平方根",
-        "a: vector1[i] × vector2[i] ／ b: denominator × (tempの正の平方根)",
-        "a: vector1[i] × vector2[i] ／ b: denominator ＋ (tempの正の平方根)",
-        "a: vector1[i] × vector2[i] ／ b: tempの正の平方根",
-        "a: vector1[i]の2乗 ／ b: denominator × (tempの正の平方根)",
-        "a: vector1[i]の2乗 ／ b: denominator ＋ (tempの正の平方根)",
-        "a: vector1[i]の2乗 ／ b: tempの正の平方根"
-      ],
-      "correctIndex": 3,
-      "explanation": "正解はエ。numeratorは内積なのでvector1[i]×vector2[i]の総和（a）。denominatorは両ベクトルのノルムの積なので、前半で計算したdenominator（vector1側のノルム）× 今回のtempの正の平方根（vector2側のノルム）（b）。出典：IPA「基本情報技術者試験 科目B 公開問題（令和5年度）」問5。"
-    },
-    {
-      "title": "IPA公開問題 令和5年 問6（情報セキュリティ：複合機スキャンの初期設定リスク）",
-      "questionText": "A社は，人事業務（採用時の書類をスキャンしPDF化し電子メールで送付、または大きい場合は社内サーバに保存しURLをメールに記載）をC社に委託することを検討している。\n\nC社の提案：\n・複合機のスキャン機能を使用し，PDF化して従業員ごとの鍵で暗号化し，スキャンした本人宛てにメール送信する。\n・PDFが大きい場合は社内のBサーバに自動保存し，URLをメール本文に記載する（Bサーバへのアクセスには従業員ごとのID・パスワードが必要）。\n\n発見事項：\n・複合機のスキャン機能では，メールの差出人アドレス，件名，本文，添付ファイル名が初期設定のままで，誰がスキャンしても同じである。\n・この初期設定情報はベンダーのWebサイトで公開されており，誰でも閲覧できる。\n\nA社は，初期設定のままでは情報セキュリティリスクがあり，変更が必要と評価した。対策が必要であると評価したリスクはどれか。",
-      "choices": [
-        "B業務に従事する従業員が，攻撃者からの電子メールを複合機からのものと信じて本文中のURLをクリックし，フィッシングサイトに誘導される。その結果，A社の採用予定者の個人情報が漏えいする。",
-        "B業務に従事する従業員が，複合機から送信される電子メールをスパムメールと誤認し，電子メールを削除する。その結果，再スキャンが必要となり，B業務が遅延する。",
-        "攻撃者が，複合機から送信される電子メールを盗聴し，添付ファイルを暗号化して身代金を要求する。その結果，A社が復号鍵を受け取るために多額の身代金を支払うことになる。",
-        "攻撃者が，複合機から送信される電子メールを盗聴し，本文に記載されているURLを使ってBサーバにアクセスする。その結果，A社の採用予定者の個人情報が漏えいする。"
-      ],
-      "correctIndex": 0,
-      "explanation": "正解はア。差出人アドレス・件名・本文・添付ファイル名が初期設定のまま公開情報として誰でも分かるため、攻撃者はそれらを模倣した「複合機からのメールに見せかけたフィッシングメール」を作成しやすい。これにより従業員が本物と信じてURLをクリックし、フィッシング被害（個人情報漏えい）につながるリスクが対策対象となる。出典：IPA「基本情報技術者試験 科目B 公開問題（令和5年度）」問6。"
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

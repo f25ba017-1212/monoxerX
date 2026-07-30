@@ -304,8 +304,7 @@
   .sb-panel-v{ flex: 1; }
   .sb-panel-head{ font-size:10.5px; font-weight:800; color: var(--blue-dark); background: var(--blue-pale); padding:7px 10px; display:flex; align-items:center; justify-content:space-between; }
   .sb-lines{ flex:1; overflow-y:auto; padding:8px 6px; max-height: 46vh; }
-  .sb-line{ font-family: var(--font-mono); font-size:12.5px; white-space:pre-wrap; word-break:break-all; color: var(--ink-faint); padding:3px 8px; border-radius:6px; border-left:3px solid transparent; cursor:pointer; line-height:1.7; }
-  .sb-line.current{ color: var(--ink); background: var(--blue-pale); border-left-color: var(--blue); font-weight:700; }
+  .sb-line{ font-family: var(--font-mono); font-size:12.5px; white-space:pre-wrap; word-break:break-all; color: var(--ink); padding:3px 8px; border-radius:6px; cursor:pointer; line-height:1.7; }
   .sb-line .caret{ float:right; color: var(--blue-dark); font-weight:800; }
   .sb-line.empty{ min-height:8px; }
   .sb-linectrl{ display:flex; gap:6px; padding:6px 8px; border-top:1px solid var(--line); justify-content:center; }
@@ -1027,7 +1026,7 @@
     var linesWrap = el("div", { class:"sb-lines", id:"sb-lines-wrap" }, []);
     lines.forEach(function(line, idx){
       var isCurrent = idx === sbState.lineIndex;
-      var lineEl = el("div", { class:"sb-line" + (isCurrent?" current":"") + (line.trim()===""?" empty":""), onclick: function(){ sbState.lineIndex = idx; renderRoute(); } }, [
+      var lineEl = el("div", { class:"sb-line" + (line.trim()===""?" empty":""), onclick: function(){ sbState.lineIndex = idx; renderRoute(); } }, [
         line.trim()==="" ? "\u00A0" : line,
         isCurrent ? el("span", { class:"caret" }, ["◀"]) : null
       ]);
@@ -1130,7 +1129,7 @@
       var val = ta.value;
       ta.value = val.slice(0,start) + text + val.slice(end);
       var newPos = start + text.length;
-      ta.focus(); ta.setSelectionRange(newPos, newPos);
+      ta.setSelectionRange(newPos, newPos);
       saveSubjectBMemo(id, ta.value);
     }
     function deleteAtCursor(){
@@ -1142,7 +1141,7 @@
       if(start !== end){ ta.value = val.slice(0,start) + val.slice(end); newPos = start; }
       else if(start > 0){ ta.value = val.slice(0,start-1) + val.slice(start); newPos = start-1; }
       else { newPos = 0; }
-      ta.focus(); ta.setSelectionRange(newPos, newPos);
+      ta.setSelectionRange(newPos, newPos);
       saveSubjectBMemo(id, ta.value);
     }
   }

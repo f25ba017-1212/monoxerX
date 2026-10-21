@@ -312,6 +312,40 @@
   .sb-toolbar{ display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; background: var(--surface-soft); border:1px solid var(--line); border-radius:12px; padding:9px; }
   .sb-key{ font-family: var(--font-mono); font-weight:700; font-size:13px; background: var(--surface); border:1px solid var(--line); border-radius:8px; padding:7px 0; cursor:pointer; color: var(--ink); flex:1 0 13%; text-align:center; min-width:32px; }
   .sb-key:active{ background: var(--blue-pale); border-color: var(--blue); }
+  /* ---- 科目B 新レイアウト：問題文は全幅、メモは下部シート ---- */
+  .sb-reader{ background: var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow: var(--shadow-sm); }
+  .sb-bar{ position:sticky; top:0; z-index:30; background: var(--blue-pale); border-radius:14px 14px 0 0; padding:7px 9px; border-bottom:1px solid var(--line); }
+  .sb-bar-row{ display:flex; align-items:center; justify-content:space-between; gap:6px; }
+  .sb-bar-row + .sb-bar-row{ margin-top:6px; }
+  .sb-bar-title{ font-size:11.5px; font-weight:800; color: var(--blue-dark); white-space:nowrap; }
+  .sb-bar-actions{ display:flex; gap:5px; }
+  .sb-iconbtn{ font-family: var(--font-body); font-weight:700; font-size:12px; background: var(--surface); border:1px solid var(--line); color: var(--ink); border-radius:9px; padding:5px 10px; min-height:32px; cursor:pointer; }
+  .sb-iconbtn.on{ background: var(--blue); color:#fff; border-color: var(--blue); }
+  .sb-mode{ flex:1; font-family: var(--font-body); font-weight:700; font-size:11.5px; background: var(--surface); border:1px solid var(--line); color: var(--ink-soft); border-radius:9px; padding:6px 4px; min-height:32px; cursor:pointer; }
+  .sb-mode.on{ background: var(--blue); color:#fff; border-color: var(--blue); }
+  .sb-clear{ flex:0 0 40px; font-size:14px; background: var(--surface); border:1px solid var(--line); border-radius:9px; min-height:32px; cursor:pointer; }
+  .sb-hint{ font-size:10.5px; color: var(--ink-faint); padding:7px 12px 2px; line-height:1.5; }
+  .sb-lines2{ padding:4px 6px 12px; }
+  .sb-row{ display:flex; align-items:stretch; gap:6px; padding:0 4px; border-radius:6px; cursor:pointer; }
+  .sb-gut{ display:flex; gap:2px; flex-shrink:0; }
+  .sb-lane{ display:block; width:7px; }
+  .sb-lane.top{ border-top-left-radius:4px; border-top-right-radius:4px; }
+  .sb-lane.bot{ border-bottom-left-radius:4px; border-bottom-right-radius:4px; }
+  .sb-txt{ flex:1; min-width:0; font-family: var(--font-mono); font-size:13px; line-height:1.75; white-space:pre-wrap; word-break:break-all; color: var(--ink); }
+  .sb-caret{ width:16px; flex-shrink:0; text-align:center; color: var(--blue-dark); font-weight:800; font-size:12px; line-height:1.75; }
+  .sb-row.empty .sb-txt{ min-height:10px; }
+  .sb-var.tap{ border-bottom:1px dashed var(--ink-faint); cursor:pointer; }
+  .sb-var.on{ border-radius:4px; font-weight:700; }
+  .sb-spacer{ height:270px; }
+  .sb-sheet{ position:fixed; left:0; right:0; bottom: calc(66px + env(safe-area-inset-bottom)); z-index:140; max-width:560px; margin:0 auto; background: var(--surface); border:1px solid var(--line); border-radius:18px 18px 0 0; box-shadow: 0 -10px 28px rgba(34,48,71,.18); padding:8px 10px 10px; animation: sheetIn .18s ease; }
+  .sb-sheet-head{ display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px; }
+  .sb-sheet-title{ font-size:12px; font-weight:800; color: var(--blue-dark); }
+  .sb-sheet-btns{ display:flex; gap:5px; }
+  .sb-sheet-btn{ font-family: var(--font-body); font-weight:700; font-size:11.5px; background: var(--surface-soft); border:1px solid var(--line); border-radius:8px; padding:5px 9px; min-height:30px; cursor:pointer; color: var(--ink); }
+  .sb-sheet-btn.on{ background: var(--blue-pale); border-color: var(--blue); color: var(--blue-dark); }
+  .sb-sheet .sb-memo{ display:block; width:100%; height:78px; max-height:none; border:1.5px solid var(--line); border-radius:10px; background: var(--surface-soft); resize:none; }
+  .sb-keys{ display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+  .sb-keys .sb-key{ padding:6px 0; flex:1 0 9%; min-width:26px; }
   .sb-key-del{ color: var(--red); border-color: rgba(226,100,90,.3); }
   .sb-key-del:active{ background: var(--red-pale); border-color: var(--red); }
   .sb-answer{ margin-top:14px; background: var(--green-pale); border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.7; color:#1F7A50; font-family: var(--font-mono); white-space:pre-wrap; }
@@ -982,15 +1016,108 @@
     openModal(box);
   }
 
-  var SB_KEYS = ["i","j","k","n","x","y","=","==","≠","+","-","*","/","(",")","[","]",",","0","1","2","3","4","5","6","7","8","9","⌫"];
+  var SB_KEYS = ["i","j","k","n","x","y","=","==","≠","+","-","*","/","(",")","[","]",",","0","1","2","3","4","5","6","7","8","9","↵","⌫"];
 
-  var sbState = { id: null, lineIndex: 0, answered:false, selected:null, order:null };
+  /* ---------- 色分け（ハイライト）用 ---------- */
+  var SB_PALETTE = [
+    { bg:"#FFE9A8", bd:"#E3A83B" },
+    { bg:"#FFD3D0", bd:"#E2645A" },
+    { bg:"#CDEFD9", bd:"#34A776" },
+    { bg:"#D3E3FF", bd:"#3E7BFA" },
+    { bg:"#E6D9FB", bd:"#8B5CF6" },
+    { bg:"#FFDDBF", bd:"#D97D3E" }
+  ];
+  var SB_KEYWORDS = ["for","endfor","while","endwhile","if","elseif","else","endif","do","return","true","false","and","or","not","mod"];
+
+  function sbHLKey(id){ return "sb_hl_" + id; }
+  function sbLoadHL(id){
+    try{
+      var p = JSON.parse(localStorage.getItem(sbHLKey(id)));
+      if(p && typeof p === "object") return { vars: p.vars || {}, blocks: p.blocks || {} };
+    }catch(e){}
+    return { vars:{}, blocks:{} };
+  }
+  function sbSaveHL(id, hl){ try{ localStorage.setItem(sbHLKey(id), JSON.stringify(hl)); }catch(e){} }
+  function sbNextColor(hl){
+    var used = {};
+    Object.keys(hl.vars).forEach(function(k){ used[hl.vars[k]] = true; });
+    Object.keys(hl.blocks).forEach(function(k){ used[hl.blocks[k]] = true; });
+    for(var i=0;i<SB_PALETTE.length;i++){ if(!used[i]) return i; }
+    return (Object.keys(hl.vars).length + Object.keys(hl.blocks).length) % SB_PALETTE.length;
+  }
+
+  /* for/endfor, while/endwhile, if/endif, do〜while の対応関係を行番号で求める */
+  function sbStartsWith(t, kw){ return new RegExp("^" + kw + "(?![A-Za-z0-9_])").test(t); }
+  function sbWhileIsOpener(T, i, openDo){
+    var endAfter = 0, whileAfter = 0, doAfter = 0;
+    for(var j=i+1;j<T.length;j++){
+      if(sbStartsWith(T[j],"endwhile")) endAfter++;
+      else if(sbStartsWith(T[j],"while")) whileAfter++;
+      else if(sbStartsWith(T[j],"do")) doAfter++;
+    }
+    var openersAfter = whileAfter - (doAfter + openDo);
+    return openersAfter >= 0 && endAfter === openersAfter + 1;
+  }
+  function sbParseBlocks(lines){
+    var T = lines.map(function(l){ return l.trim(); });
+    var stack = [], blocks = [];
+    function push(type, i){
+      var b = { type:type, start:i, end:-1, depth:stack.length };
+      blocks.push(b); stack.push(b);
+    }
+    for(var i=0;i<T.length;i++){
+      var t = T[i];
+      var closeType = sbStartsWith(t,"endfor") ? "for" : sbStartsWith(t,"endwhile") ? "while" : sbStartsWith(t,"endif") ? "if" : null;
+      if(closeType){
+        for(var k=stack.length-1;k>=0;k--){
+          if(stack[k].type === closeType){ stack[k].end = i; stack.splice(k); break; }
+        }
+        continue;
+      }
+      if(sbStartsWith(t,"do")){ push("do", i); continue; }
+      if(sbStartsWith(t,"while")){
+        var top = stack[stack.length-1];
+        var openDo = stack.filter(function(b){ return b.type==="do"; }).length;
+        if(top && top.type==="do" && !sbWhileIsOpener(T, i, openDo)){ top.end = i; stack.pop(); }
+        else push("while", i);
+        continue;
+      }
+      if(sbStartsWith(t,"for")) push("for", i);
+      else if(sbStartsWith(t,"if")) push("if", i);
+    }
+    return blocks.filter(function(b){ return b.end >= 0; });
+  }
+
+  /* 行を「変数になりうる英数字の語」と「それ以外」に分ける */
+  function sbTokenize(line){
+    var out = [], re = /[A-Za-z_][A-Za-z0-9_]*/g, last = 0, m;
+    while((m = re.exec(line))){
+      if(m.index > last) out.push({ t: line.slice(last, m.index), v:false });
+      out.push({ t: m[0], v: SB_KEYWORDS.indexOf(m[0]) < 0 });
+      last = m.index + m[0].length;
+    }
+    if(last < line.length) out.push({ t: line.slice(last), v:false });
+    return out;
+  }
+
+  var sbState = { id: null, lineIndex: 0, answered:false, selected:null, order:null, hl:{ vars:{}, blocks:{} }, mode:"line", memoOpen:false, nativeKb:false };
   function sbResetIfNeeded(id){
     if(sbState.id !== id){
       var item = getSubjectB(id);
       var n = (item && Array.isArray(item.choices)) ? item.choices.length : 4;
-      sbState = { id:id, lineIndex:0, answered:false, selected:null, order: shuffle(Array.from({length:n}, function(_,i){ return i; })) };
+      var prev = sbState;
+      sbState = {
+        id:id, lineIndex:0, answered:false, selected:null,
+        order: shuffle(Array.from({length:n}, function(_,i){ return i; })),
+        hl: sbLoadHL(id), mode: prev.mode || "line", memoOpen: !!prev.memoOpen, nativeKb: !!prev.nativeKb
+      };
     }
+  }
+  /* 再描画してもスクロール位置が飛ばないようにする */
+  function sbRerender(){
+    var y = window.scrollY;
+    renderRoute();
+    window.scrollTo(0, y);
   }
   function sbSelectAnswer(id, origIdx){
     if(sbState.answered) return;
@@ -999,14 +1126,39 @@
     var correct = origIdx === item.correctIndex;
     var p = bumpProgress(id, correct);
     item.level = p.level; item.seenCount = p.seenCount; item.correctCount = p.correctCount; item.wrongCount = p.wrongCount;
-    renderRoute();
+    sbRerender();
   }
+  function sbToggleVar(name){
+    var hl = sbState.hl;
+    if(hl.vars[name] !== undefined) delete hl.vars[name];
+    else hl.vars[name] = sbNextColor(hl);
+    sbSaveHL(sbState.id, hl);
+  }
+  function sbToggleBlockAt(idx, blocks){
+    var hit = blocks.find(function(b){ return b.start === idx || b.end === idx; });
+    if(!hit){ toast("for / while / if / do の開始行か終了行をタップしてください"); return; }
+    var hl = sbState.hl;
+    if(hl.blocks[hit.start] !== undefined) delete hl.blocks[hit.start];
+    else hl.blocks[hit.start] = sbNextColor(hl);
+    sbSaveHL(sbState.id, hl);
+  }
+
+  var SB_HINTS = {
+    line: "行をタップすると ◀（しおり）が移動します。",
+    block: "for / while / if / do の「開始行」か「終了行」をタップ → 対応する範囲を色分け。もう一度タップで解除。",
+    "var": "変数名（i や sum など）をタップ → 同じ変数をすべて色分け。もう一度タップで解除。"
+  };
 
   function viewSubjectBStudy(id){
     var item = getSubjectB(id);
     if(!item){ setRoute("subjectb"); return el("div"); }
     sbResetIfNeeded(id);
     var lines = item.questionText.split("\n");
+    var hl = sbState.hl;
+    var blocks = sbParseBlocks(lines);
+    var coloredBlocks = blocks.filter(function(b){ return hl.blocks[b.start] !== undefined; });
+    var lanes = 0;
+    coloredBlocks.forEach(function(b){ lanes = Math.max(lanes, Math.min(b.depth, 4) + 1); });
 
     var wrap = el("div", {}, []);
     wrap.appendChild(el("button", { class:"btn btn-ghost btn-sm", style:"margin-bottom:12px;", onclick: function(){ setRoute("subjectb"); } }, ["← 一覧へ戻る"]));
@@ -1014,57 +1166,98 @@
     for(var di=0; di<5; di++) titleDots.appendChild(el("i", { class: di<item.level ? "on" : "" }, []));
     wrap.appendChild(el("div", { class:"deck-header" }, [
       el("h2", { style:"font-size:17px;" }, [item.title || "（無題の問題）"]),
-      titleDots,
-      el("div", { class:"sub" }, ["問題文の行をタップ、または下の矢印で「今読んでいる行」を追えます"])
+      titleDots
     ]));
 
-    var split = el("div", { class:"sb-split" }, []);
+    /* ---------- 問題文（全幅表示） ---------- */
+    function modeBtn(mode, label){
+      return el("button", { class:"sb-mode" + (sbState.mode===mode ? " on" : ""), onclick: function(){ sbState.mode = mode; sbRerender(); } }, [label]);
+    }
+    var bar = el("div", { class:"sb-bar" }, [
+      el("div", { class:"sb-bar-row" }, [
+        el("span", { class:"sb-bar-title" }, ["問題文 " + (sbState.lineIndex+1) + " / " + lines.length]),
+        el("div", { class:"sb-bar-actions" }, [
+          el("button", { class:"sb-iconbtn", onclick: function(){ sbState.lineIndex = Math.max(0, sbState.lineIndex-1); sbRerender(); } }, ["▲"]),
+          el("button", { class:"sb-iconbtn", onclick: function(){ sbState.lineIndex = Math.min(lines.length-1, sbState.lineIndex+1); sbRerender(); } }, ["▼"]),
+          el("button", { class:"sb-iconbtn" + (sbState.memoOpen ? " on" : ""), onclick: function(){ sbState.memoOpen = !sbState.memoOpen; sbRerender(); } }, ["📝 メモ"])
+        ])
+      ]),
+      el("div", { class:"sb-bar-row" }, [
+        modeBtn("line", "◀ 行"), modeBtn("block", "🔲 ブロック"), modeBtn("var", "🔤 変数"),
+        el("button", { class:"sb-clear", title:"色分けをすべて解除", onclick: function(){
+          sbState.hl = { vars:{}, blocks:{} }; sbSaveHL(id, sbState.hl);
+          toast("色分けを解除しました","success"); sbRerender();
+        } }, ["🧹"])
+      ])
+    ]);
 
-    /* --- 左：問題文パネル（読み進めガイド付き） --- */
-    var qPanel = el("div", { class:"sb-panel sb-panel-q" }, []);
-    qPanel.appendChild(el("div", { class:"sb-panel-head" }, ["問題文", el("span",{},[(sbState.lineIndex+1)+" / "+lines.length])]));
-    var linesWrap = el("div", { class:"sb-lines", id:"sb-lines-wrap" }, []);
+    var linesWrap = el("div", { class:"sb-lines2" }, []);
     lines.forEach(function(line, idx){
-      var isCurrent = idx === sbState.lineIndex;
-      var lineEl = el("div", { class:"sb-line" + (line.trim()===""?" empty":""), onclick: function(){ sbState.lineIndex = idx; renderRoute(); } }, [
-        line.trim()==="" ? "\u00A0" : line,
-        isCurrent ? el("span", { class:"caret" }, ["◀"]) : null
-      ]);
-      linesWrap.appendChild(lineEl);
+      var empty = line.trim() === "";
+      var row = el("div", { class:"sb-row" + (empty ? " empty" : "") }, []);
+
+      var tint = null;
+      coloredBlocks.forEach(function(b){ if(b.start === idx || b.end === idx) tint = SB_PALETTE[hl.blocks[b.start]].bg; });
+      if(tint) row.style.background = tint;
+
+      if(lanes){
+        var gut = el("div", { class:"sb-gut", style:"width:" + (lanes*9) + "px" }, []);
+        for(var ln=0; ln<lanes; ln++){
+          var lane = el("span", { class:"sb-lane" }, []);
+          coloredBlocks.forEach(function(b){
+            if(Math.min(b.depth,4) === ln && idx >= b.start && idx <= b.end){
+              lane.style.background = SB_PALETTE[hl.blocks[b.start]].bd;
+              if(idx === b.start) lane.classList.add("top");
+              if(idx === b.end) lane.classList.add("bot");
+            }
+          });
+          gut.appendChild(lane);
+        }
+        row.appendChild(gut);
+      }
+
+      var txt = el("div", { class:"sb-txt" }, []);
+      if(empty){ txt.appendChild(document.createTextNode(" ")); }
+      else {
+        sbTokenize(line).forEach(function(tok){
+          if(!tok.v){ txt.appendChild(document.createTextNode(tok.t)); return; }
+          var span = el("span", { class:"sb-var" }, [tok.t]);
+          if(hl.vars[tok.t] !== undefined){
+            var c = SB_PALETTE[hl.vars[tok.t]];
+            span.classList.add("on");
+            span.style.background = c.bg;
+            span.style.boxShadow = "inset 0 -2px 0 " + c.bd;
+          }
+          if(sbState.mode === "var"){
+            span.classList.add("tap");
+            span.addEventListener("click", function(ev){
+              ev.stopPropagation();
+              sbState.lineIndex = idx;
+              sbToggleVar(tok.t);
+              sbRerender();
+            });
+          }
+          txt.appendChild(span);
+        });
+      }
+      row.appendChild(txt);
+      row.appendChild(el("div", { class:"sb-caret" }, [idx === sbState.lineIndex ? "◀" : ""]));
+
+      row.addEventListener("click", function(){
+        sbState.lineIndex = idx;
+        if(sbState.mode === "block") sbToggleBlockAt(idx, blocks);
+        sbRerender();
+      });
+      linesWrap.appendChild(row);
     });
-    qPanel.appendChild(linesWrap);
-    qPanel.appendChild(el("div", { class:"sb-linectrl" }, [
-      el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ sbState.lineIndex = Math.max(0, sbState.lineIndex-1); renderRoute(); } }, ["▲ 前の行"]),
-      el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ sbState.lineIndex = Math.min(lines.length-1, sbState.lineIndex+1); renderRoute(); } }, ["▼ 次の行"])
+
+    wrap.appendChild(el("div", { class:"sb-reader" }, [
+      bar,
+      el("div", { class:"sb-hint" }, [SB_HINTS[sbState.mode]]),
+      linesWrap
     ]));
-    split.appendChild(qPanel);
 
-    /* --- 右：変数メモパネル --- */
-    var vPanel = el("div", { class:"sb-panel sb-panel-v" }, []);
-    vPanel.appendChild(el("div", { class:"sb-panel-head" }, [
-      "変数メモ",
-      el("span", { style:"cursor:pointer;", onclick: function(){
-        confirmModal("メモを消去しますか？", "この問題の変数メモをすべて消去します。", function(){ saveSubjectBMemo(id, ""); toast("メモを消去しました","success"); renderRoute(); });
-      } }, ["🗑"])
-    ]));
-    var memoInput = el("textarea", { class:"sb-memo", placeholder:"i=1\nsum=1\n…のように自由にメモできます" }, []);
-    memoInput.value = loadSubjectBMemo(id);
-    memoInput.id = "sb-memo-input";
-    memoInput.addEventListener("input", function(){ saveSubjectBMemo(id, memoInput.value); });
-    vPanel.appendChild(memoInput);
-    split.appendChild(vPanel);
-
-    wrap.appendChild(split);
-
-    /* --- クイック入力ツールバー（バックスペースでミスタイプもすぐ修正可能） --- */
-    var toolbar = el("div", { class:"sb-toolbar" }, []);
-    SB_KEYS.forEach(function(k){
-      var isDel = k === "⌫";
-      toolbar.appendChild(el("button", { class:"sb-key" + (isDel?" sb-key-del":""), onclick: function(){ isDel ? deleteAtCursor() : insertAtCursor(k); } }, [k]));
-    });
-    wrap.appendChild(toolbar);
-
-    /* --- 解答（四択・他の学習と同じ形式） --- */
+    /* ---------- 解答（他の学習と同じ選択式） ---------- */
     var quizCard = el("div", { class:"card", style:"margin-top:16px;" }, []);
     quizCard.appendChild(el("div", { class:"section-title" }, ["解答を選択"]));
     if(subjectBHasQuiz(item)){
@@ -1088,14 +1281,14 @@
         if(item.explanation) fb.appendChild(el("div", {}, [item.explanation]));
         quizCard.appendChild(fb);
         quizCard.appendChild(el("button", { class:"btn btn-ghost btn-sm", style:"margin-top:12px;", onclick: function(){
-          sbState.answered=false; sbState.selected=null;
+          sbState.answered = false; sbState.selected = null;
           sbState.order = shuffle(Array.from({length:item.choices.length}, function(_,i){ return i; }));
-          renderRoute();
+          sbRerender();
         } }, ["もう一度解答する"]));
       }
     } else {
       quizCard.appendChild(el("div", { style:"font-size:12px;color:var(--ink-faint);line-height:1.6;" }, [
-        "四択の選択肢が未設定です。「編集」からこの問題に選択肢を追加すると、他の学習と同じように四択で解答できるようになります。"
+        "四択の選択肢が未設定です。「編集」からこの問題に選択肢を追加すると、他の学習と同じように選択式で解答できるようになります。"
       ]));
       if(item.explanation){
         quizCard.appendChild(el("button", { class:"btn btn-ghost btn-sm", style:"margin-top:10px;", onclick: function(){
@@ -1107,7 +1300,7 @@
     }
     wrap.appendChild(quizCard);
 
-    /* --- 前後の問題への移動 --- */
+    /* ---------- 前後の問題への移動 ---------- */
     var ordered = DB.subjectB.slice().sort(function(a,b){ return b.createdAt-a.createdAt; });
     var curIdx = ordered.findIndex(function(x){ return x.id===id; });
     var prevItem = curIdx>0 ? ordered[curIdx-1] : null;
@@ -1120,29 +1313,70 @@
       nextItem ? el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ setRoute("subjectb:"+nextItem.id); } }, ["次の問題 →"]) : el("span", {}, [])
     ]));
 
+    /* ---------- 変数メモ（画面下部のシート） ---------- */
+    if(sbState.memoOpen){
+      wrap.appendChild(el("div", { class:"sb-spacer" }, []));
+      wrap.appendChild(buildMemoSheet());
+    }
     return wrap;
 
-    function insertAtCursor(text){
-      var ta = document.getElementById("sb-memo-input");
-      if(!ta) return;
-      var start = ta.selectionStart, end = ta.selectionEnd;
-      var val = ta.value;
-      ta.value = val.slice(0,start) + text + val.slice(end);
-      var newPos = start + text.length;
-      ta.setSelectionRange(newPos, newPos);
-      saveSubjectBMemo(id, ta.value);
-    }
-    function deleteAtCursor(){
-      var ta = document.getElementById("sb-memo-input");
-      if(!ta) return;
-      var start = ta.selectionStart, end = ta.selectionEnd;
-      var val = ta.value;
-      var newPos;
-      if(start !== end){ ta.value = val.slice(0,start) + val.slice(end); newPos = start; }
-      else if(start > 0){ ta.value = val.slice(0,start-1) + val.slice(start); newPos = start-1; }
-      else { newPos = 0; }
-      ta.setSelectionRange(newPos, newPos);
-      saveSubjectBMemo(id, ta.value);
+    function buildMemoSheet(){
+      var ta = el("textarea", { class:"sb-memo", id:"sb-memo-input", placeholder:"i=1\nsum=1\n…のように自由にメモできます" }, []);
+      ta.value = loadSubjectBMemo(id);
+      ta.setAttribute("inputmode", sbState.nativeKb ? "text" : "none");
+      ta.addEventListener("input", function(){ saveSubjectBMemo(id, ta.value); });
+
+      function insertAtCursor(text){
+        var start = ta.selectionStart, end = ta.selectionEnd, val = ta.value;
+        ta.value = val.slice(0,start) + text + val.slice(end);
+        var newPos = start + text.length;
+        ta.setSelectionRange(newPos, newPos);
+        saveSubjectBMemo(id, ta.value);
+      }
+      function deleteAtCursor(){
+        var start = ta.selectionStart, end = ta.selectionEnd, val = ta.value, newPos;
+        if(start !== end){ ta.value = val.slice(0,start) + val.slice(end); newPos = start; }
+        else if(start > 0){ ta.value = val.slice(0,start-1) + val.slice(start); newPos = start-1; }
+        else { newPos = 0; }
+        ta.setSelectionRange(newPos, newPos);
+        saveSubjectBMemo(id, ta.value);
+      }
+
+      var kbBtn = el("button", { class:"sb-sheet-btn" + (sbState.nativeKb ? " on" : "") }, ["⌨ キーボード"]);
+      kbBtn.addEventListener("click", function(){
+        sbState.nativeKb = !sbState.nativeKb;
+        ta.setAttribute("inputmode", sbState.nativeKb ? "text" : "none");
+        kbBtn.classList.toggle("on", sbState.nativeKb);
+        ta.blur();
+        if(sbState.nativeKb) ta.focus();
+      });
+
+      var keys = el("div", { class:"sb-keys" }, []);
+      SB_KEYS.forEach(function(k){
+        var isDel = k === "⌫";
+        var b = el("button", { class:"sb-key" + (isDel ? " sb-key-del" : "") }, [k]);
+        b.addEventListener("mousedown", function(ev){ ev.preventDefault(); }); // フォーカスを奪わない＝キーボードが出ない
+        b.addEventListener("click", function(){
+          if(isDel) deleteAtCursor();
+          else insertAtCursor(k === "↵" ? "\n" : k);
+        });
+        keys.appendChild(b);
+      });
+
+      return el("div", { class:"sb-sheet" }, [
+        el("div", { class:"sb-sheet-head" }, [
+          el("span", { class:"sb-sheet-title" }, ["変数メモ"]),
+          el("div", { class:"sb-sheet-btns" }, [
+            kbBtn,
+            el("button", { class:"sb-sheet-btn", onclick: function(){
+              confirmModal("メモを消去しますか？", "この問題の変数メモをすべて消去します。", function(){ saveSubjectBMemo(id, ""); toast("メモを消去しました","success"); sbRerender(); });
+            } }, ["🗑"]),
+            el("button", { class:"sb-sheet-btn", onclick: function(){ sbState.memoOpen = false; sbRerender(); } }, ["✕"])
+          ])
+        ]),
+        ta,
+        keys
+      ]);
     }
   }
 

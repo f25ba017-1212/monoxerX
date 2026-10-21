@@ -346,6 +346,7 @@
   .sb-sheet .sb-memo{ display:block; width:100%; height:78px; max-height:none; border:1.5px solid var(--line); border-radius:10px; background: var(--surface-soft); resize:none; }
   .sb-keys{ display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
   .sb-keys .sb-key{ padding:6px 0; flex:1 0 9%; min-width:26px; }
+  .fb-exp{ white-space:pre-wrap; line-height:1.85; margin-top:6px; padding-top:8px; border-top:1px dashed currentColor; font-size:12.5px; }
   .sb-key-del{ color: var(--red); border-color: rgba(226,100,90,.3); }
   .sb-key-del:active{ background: var(--red-pale); border-color: var(--red); }
   .sb-answer{ margin-top:14px; background: var(--green-pale); border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.7; color:#1F7A50; font-family: var(--font-mono); white-space:pre-wrap; }
@@ -1113,6 +1114,10 @@
       };
     }
   }
+  /* 選択肢は毎回シャッフルされるので、旧データに残っている「正解はア。」のような記号つきの書き出しは表示しない */
+  function sbCleanExplanation(text){
+    return String(text || "").replace(/^\s*正解は[ア-コ]。\s*/, "");
+  }
   /* 再描画してもスクロール位置が飛ばないようにする */
   function sbRerender(){
     var y = window.scrollY;
@@ -1277,8 +1282,9 @@
       if(sbState.answered){
         var isCorrect = sbState.selected === item.correctIndex;
         var fb = el("div", { class:"feedback-bar " + (isCorrect?"correct":"wrong"), style:"margin-top:14px;" }, [ el("div", { class:"fb-title" }, [isCorrect ? "○ 正解！" : "× 不正解"]) ]);
-        if(!isCorrect) fb.appendChild(el("div", {}, ["正解: " + item.choices[item.correctIndex]]));
-        if(item.explanation) fb.appendChild(el("div", {}, [item.explanation]));
+        var correctNo = sbState.order.indexOf(item.correctIndex) + 1; // 画面に出ている番号（シャッフル後）
+        fb.appendChild(el("div", {}, ["正解: " + correctNo + "番　" + item.choices[item.correctIndex]]));
+        if(item.explanation) fb.appendChild(el("div", { class:"fb-exp" }, [sbCleanExplanation(item.explanation)]));
         quizCard.appendChild(fb);
         quizCard.appendChild(el("button", { class:"btn btn-ghost btn-sm", style:"margin-top:12px;", onclick: function(){
           sbState.answered = false; sbState.selected = null;
@@ -1598,8 +1604,17 @@
     if(!list){ toast("対応していない形式のJSONです","error"); return; }
     var items = list.map(normalizeSubjectBItem).filter(Boolean);
     if(items.length===0){ toast("インポートできる問題がありませんでした","error"); return; }
-    Promise.all(items.map(function(n){ return addSubjectB(n); })).then(function(){
-      toast("科目B問題を "+items.length+" 件追加しました","success");
+    // 同じタイトルの問題が既にあれば、重複して増やさず内容を上書き更新する（修正版JSONの再取り込み用）
+    var added = 0, updated = 0;
+    var seenTitles = {};
+    var tasks = items.map(function(n){
+      var existing = (n.title && !seenTitles[n.title]) ? DB.subjectB.find(function(s){ return s.title === n.title; }) : null;
+      if(n.title) seenTitles[n.title] = true;
+      if(existing){ updated++; return updateSubjectB(existing.id, n); }
+      added++; return addSubjectB(n);
+    });
+    Promise.all(tasks).then(function(){
+      toast("科目B問題：" + added + " 件追加、" + updated + " 件更新しました","success");
       renderRoute();
     }).catch(function(){ toast("インポート中にエラーが発生しました","error"); });
   }
@@ -1766,7 +1781,7 @@
       var isCorrect = session.selectedChoice === q.correctIndex;
       var fb = el("div", { class:"feedback-bar " + (isCorrect?"correct":"wrong") }, [ el("div", { class:"fb-title" }, [isCorrect ? "○ 正解！" : "× 不正解"]) ]);
       if(!isCorrect) fb.appendChild(el("div", {}, ["正解: " + q.choices[q.correctIndex]]));
-      if(q.explanation) fb.appendChild(el("div", {}, [q.explanation]));
+      if(q.explanation) fb.appendChild(el("div", { class:"fb-exp" }, [q.explanation]));
       card.appendChild(fb);
     }
     wrap.appendChild(card);

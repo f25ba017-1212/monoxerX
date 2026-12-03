@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#EFF5FB">
-<title>暗記カード帳 | 四択記憶管理アプリ</title>
+<title>暗記カード帳 | 科目B学習</title>
 <!-- headタグの中に追記 -->
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -26,7 +26,6 @@
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&family=Zen+Maru+Gothic:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 
 <!-- Supabase (無料BaaS) : Authentication + Database -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
   :root{
@@ -357,6 +356,80 @@
     .rank-badge{ width:76px; height:76px; font-size:24px; }
   }
   @media (prefers-reduced-motion: reduce){ *{ animation: none !important; transition: none !important; } }
+
+  /* ---- 今日のやること / 苦手 / 統計 ---- */
+  .today-card{ background: linear-gradient(135deg, #fff, var(--surface-tint)); border:1px solid var(--line); border-radius: var(--radius); padding:16px; margin-bottom:16px; box-shadow: var(--shadow-sm); }
+  .today-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  .today-head .t{ font-family: var(--font-display); font-weight:800; font-size:15.5px; }
+  .streak-chip{ background: var(--gold-pale); color:#9A6A10; font-weight:800; font-size:12px; padding:4px 10px; border-radius:99px; white-space:nowrap; }
+  .todo-row{ display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px dashed var(--line); }
+  .todo-row:first-of-type{ border-top:none; }
+  .todo-row .tx{ flex:1; min-width:0; }
+  .todo-row .tt{ font-size:13.5px; font-weight:800; }
+  .todo-row .ts{ font-size:11px; color: var(--ink-faint); margin-top:1px; }
+  .badge{ display:inline-block; font-size:10px; font-weight:800; padding:2px 7px; border-radius:99px; margin-left:6px; vertical-align:middle; }
+  .badge.weak{ background: var(--red-pale); color: var(--red); }
+  .badge.due{ background: var(--gold-pale); color:#9A6A10; }
+  .weak-item{ background: var(--surface-soft); border:1px solid var(--line); border-radius:12px; padding:11px 12px; margin-bottom:8px; }
+  .weak-item .wq{ font-size:13px; font-weight:700; line-height:1.5; }
+  .weak-item .wm{ font-size:10.5px; color: var(--ink-faint); margin-top:4px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .resume-card{ background: var(--blue-pale); border:1px solid #BFD4FB; border-radius:14px; padding:12px 14px; margin-bottom:14px; display:flex; align-items:center; gap:10px; }
+  .resume-card .tx{ flex:1; font-size:12.5px; font-weight:700; color: var(--blue-dark); line-height:1.5; }
+  .acct-tabs{ display:flex; gap:4px; margin-bottom:14px; background: var(--surface); border:1px solid var(--line); border-radius:12px; padding:4px; }
+  .acct-tab{ flex:1; border:none; background:transparent; padding:9px 2px; border-radius:9px; font-weight:800; font-size:12px; color: var(--ink-faint); cursor:pointer; font-family:inherit; }
+  .acct-tab.active{ background: var(--blue); color:#fff; }
+  .cal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .cal-head .ym{ font-family: var(--font-display); font-weight:800; font-size:16px; }
+  .cal-grid{ display:grid; grid-template-columns: repeat(7, 1fr); gap:5px; }
+  .cal-dow{ text-align:center; font-size:10.5px; font-weight:800; color: var(--ink-faint); padding-bottom:2px; }
+  .cal-dow.sun{ color: var(--red); } .cal-dow.sat{ color: var(--blue); }
+  .cal-cell{ aspect-ratio:1/1; border-radius:10px; border:1.5px solid transparent; background: var(--surface-soft); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:12px; font-weight:700; color: var(--ink-soft); cursor:pointer; padding:0; font-family:inherit; position:relative; }
+  .cal-cell.empty{ background:transparent; cursor:default; }
+  .cal-cell .n{ font-size:9px; font-weight:800; margin-top:1px; opacity:.85; }
+  .cal-cell.l1{ background:#D6E6FE; color:#2C5FD1; }
+  .cal-cell.l2{ background:#A9C8FC; color:#1F4CB0; }
+  .cal-cell.l3{ background:#6F9FF8; color:#fff; }
+  .cal-cell.l4{ background:#3E7BFA; color:#fff; }
+  .cal-cell.today{ border-color: var(--gold); }
+  .cal-cell.sel{ outline:2.5px solid var(--ink); outline-offset:1px; }
+  .cal-legend{ display:flex; align-items:center; gap:4px; justify-content:flex-end; font-size:10px; color: var(--ink-faint); margin-top:10px; }
+  .cal-legend i{ width:14px; height:14px; border-radius:4px; display:inline-block; }
+  .day-detail{ margin-top:14px; background: var(--surface-soft); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:12.5px; line-height:1.7; }
+  .chart-box{ width:100%; overflow:hidden; }
+  .chart-box svg{ width:100%; height:auto; display:block; }
+  .chart-note{ font-size:11px; color: var(--ink-faint); margin-top:6px; line-height:1.6; }
+  .lv-bars .lvr{ display:flex; align-items:center; gap:8px; margin-bottom:7px; font-size:11.5px; font-weight:700; color: var(--ink-soft); }
+  .lv-bars .lvr .lb{ width:44px; }
+  .lv-bars .lvr .bar{ flex:1; height:12px; background: var(--surface-tint); border-radius:99px; overflow:hidden; }
+  .lv-bars .lvr .bar span{ display:block; height:100%; background: var(--blue); border-radius:99px; }
+  .lv-bars .lvr .ct{ width:34px; text-align:right; }
+
+  /* ---- v3: ホーム・一覧・履歴 ---- */
+  .hero-row{ display:flex; justify-content:space-around; align-items:flex-end; gap:8px; }
+  .hero-stat{ text-align:center; min-width:70px; }
+  .hero-stat .v{ font-family: var(--font-display); font-weight:800; font-size:26px; color: var(--blue-dark); line-height:52px; }
+  .hero-stat .l{ font-size:10.5px; color: var(--ink-faint); font-weight:700; margin-top:2px; }
+  .week-strip{ display:flex; justify-content:space-between; gap:4px; }
+  .week-cell{ flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; background:transparent; border:none; padding:4px 0; cursor:pointer; font-family:inherit; }
+  .week-cell .dw{ font-size:10.5px; font-weight:800; color: var(--ink-faint); }
+  .week-cell .dd{ font-size:10px; color: var(--ink-faint); }
+  .week-cell.today .dw, .week-cell.today .dd{ color:#9A6A10; }
+  .week-cell .dot{ width:34px; height:34px; border-radius:50%; background: var(--surface-soft); border:1.5px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color: var(--ink-soft); }
+  .week-cell.today .dot{ border-color: var(--gold); }
+  .week-cell .dot.l1{ background:#D6E6FE; color:#2C5FD1; } .week-cell .dot.l2{ background:#A9C8FC; color:#1F4CB0; }
+  .week-cell .dot.l3{ background:#6F9FF8; color:#fff; } .week-cell .dot.l4{ background:#3E7BFA; color:#fff; }
+  .grp-row{ margin-bottom:11px; }
+  .grp-row .gn{ display:flex; justify-content:space-between; gap:8px; font-size:12px; margin-bottom:4px; }
+  .grp-row .gn b{ font-weight:800; } .grp-row .gn span{ color: var(--ink-faint); font-weight:700; font-size:11px; }
+  .grp-row .bar{ height:10px; background: var(--surface-tint); border-radius:99px; overflow:hidden; }
+  .grp-row .bar span{ display:block; height:100%; background: var(--blue); border-radius:99px; }
+  .chips{ display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; margin-bottom:8px; -webkit-overflow-scrolling:touch; }
+  .chip{ flex:0 0 auto; border:1px solid var(--line); background: var(--surface); color: var(--ink-soft); font-family:inherit; font-weight:700; font-size:12px; padding:6px 12px; border-radius:99px; cursor:pointer; white-space:nowrap; }
+  .chip.on{ background: var(--blue); color:#fff; border-color: var(--blue); }
+  .att-mark{ width:34px; height:34px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:16px; }
+  .att-mark.ok{ background: var(--green-pale); color: var(--green); } .att-mark.ng{ background: var(--red-pale); color: var(--red); }
+  .sb-bar-left{ display:flex; flex-direction:column; gap:1px; min-width:0; }
+  .sb-bar-sub{ font-size:10.5px; font-weight:700; color: var(--ink-faint); white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -366,7 +439,7 @@
       <div class="brand-mark">記</div>
       <div>
         <h1>暗記カード帳</h1>
-        <p>四択で覚える記憶管理アプリ</p>
+        <p>基本情報 科目B トレース学習</p>
       </div>
     </div>
   </div>
@@ -383,80 +456,44 @@
   "use strict";
 
   /* ============================================================
-     Supabase 設定（無料BaaS: Authentication + Database）
-     ------------------------------------------------------------
-     ご自身の Supabase プロジェクトを作成し、以下を書き換えてください。
-     1) https://supabase.com/ でプロジェクト作成（無料プランでOK）
-     2) [Authentication] > [Providers] で「Email」が有効になっているか確認
-        （確認メールを必須にするかはお好みで設定できます）
-     3) [SQL Editor] でテーブルとセキュリティポリシーを作成
-        （チャットで案内しているSQLをそのまま実行してください）
-     4) [Project Settings] > [API] に表示される
-        「Project URL」と「anon public key」を下に貼り付けてください
-     設定が済むまではオフライン（ローカル保存）のみで通常通り使えます。
+     科目B学習アプリ（すべてこの端末のlocalStorageに保存。ログイン・クラウド不要）
   ============================================================ */
-  var supabaseUrl = "https://ntpicjohzsldfzogwjyo.supabase.co";
-  var supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50cGljam9oenNsZGZ6b2d3anlvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyNjAwNjEsImV4cCI6MjA5OTgzNjA2MX0.I4jA0USzUwZtYcr_1oQtxVL9b18A8TO-KYKeoHp6c7k";
-
-  var supabaseReady = false;
-  var supabaseClient = null;
-  try{
-    if(supabaseUrl && supabaseUrl !== "YOUR_SUPABASE_URL" && typeof supabase !== "undefined"){
-      supabaseClient = supabase.createClient(supabaseUrl, supabaseAnonKey);
-      supabaseReady = true;
-    }
-  }catch(e){ console.warn("Supabase init skipped:", e); }
-
-  var currentUser = null;
-  var accountHistory = null;       // cached list of past sessions for account view
-  var accountHistoryStatus = "idle"; // idle | loading | ready | error
-
-  if(supabaseReady){
-    supabaseClient.auth.getSession().then(function(res){
-      currentUser = (res.data && res.data.session) ? res.data.session.user : null;
-      renderRoute();
-    });
-    supabaseClient.auth.onAuthStateChange(function(event, sessionObj){
-      currentUser = sessionObj ? sessionObj.user : null;
-      accountHistory = null;
-      accountHistoryStatus = "idle";
-      renderRoute();
-    });
-  }
-
-  /* ============ Constants ============ */
-  var DB_KEY = "flashcard_db_v1"; // オフライン（Supabase未設定）時のみ使うフォールバック保存先
-  var PROGRESS_KEY = "flashcard_progress_v1"; // 学習の習熟度は常にこの端末だけに保存
-  var DECK_COLORS = ["#3E7BFA","#34A776","#E3A83B","#E2645A","#8B5CF6","#0EA5B7","#D97D3E","#5C7192"];
+  var DB_KEY = "monoxerx_sb_v2";               // 問題データ
+  var PROGRESS_KEY = "flashcard_progress_v1";  // 習熟度（問題IDごと）
+  var DAILY_KEY = "flashcard_daily_v1";        // 日別 { "2026-12-03": {n:回答数, c:正解数, t:合計秒} }
+  var ATTEMPT_KEY = "flashcard_attempts_v1";   // 回答履歴（1回答ずつ）
+  var LAST_KEY = "sb_last_v1";                 // 最後に解いた問題
   var RANK_ORDER = ["D","C","B","A","S","SS","SSS"];
 
-  /* ============ State ============ */
-  var DB = { decks: [], questions: [], subjectB: [] };
+  var DB = { subjectB: [] };
   var route = "dashboard";
-  var session = null;
-  var fileImportTarget = null;
-  var authMode = "login"; // login | signup
-  var authError = "";
-  var contentStatus = "loading"; // loading | ready | error （Supabase設定時のみ意味を持つ）
+  var fileImportTarget = "subjectb";
 
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function hashId(str){ var h = 5381; for(var i=0;i<str.length;i++){ h = ((h<<5) + h + str.charCodeAt(i)) | 0; } return "sb_" + (h>>>0).toString(36); }
+  function lsGet(key, def){ try{ var v = JSON.parse(localStorage.getItem(key)); return (v===null || v===undefined) ? def : v; }catch(e){ return def; } }
+  function lsSet(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); return true; }catch(e){ return false; } }
 
-  /* ============ 学習の習熟度（常にこの端末のlocalStorageに保存） ============ */
-  function loadProgressMap(){
-    try{ return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; }catch(e){ return {}; }
-  }
-  var progressMap = loadProgressMap();
-  function saveProgressMap(){ try{ localStorage.setItem(PROGRESS_KEY, JSON.stringify(progressMap)); }catch(e){} }
+  /* ============ 習熟度 ============ */
+  var progressMap = lsGet(PROGRESS_KEY, {});
+  function saveProgressMap(){ lsSet(PROGRESS_KEY, progressMap); }
   function getProgress(id){
     var p = progressMap[id];
-    return p ? p : { level:0, seenCount:0, correctCount:0, wrongCount:0 };
+    return p ? p : { level:0, seenCount:0, correctCount:0, wrongCount:0, lastAt:0, streakWrong:0 };
   }
-  function bumpProgress(id, correct){
+  function bumpProgress(id, correct, sec){
     var p = getProgress(id);
+    p.lastAt = Date.now();
+    p.streakWrong = correct ? 0 : ((p.streakWrong||0) + 1);
+    if(sec !== undefined && sec !== null) p.lastSec = sec;
     p.seenCount++;
     if(correct){ p.correctCount++; p.level = Math.min(5, p.level+1); }
     else { p.wrongCount++; p.level = Math.max(0, p.level-2); }
     progressMap[id] = p; saveProgressMap();
+    bumpDaily(correct, sec);
+    var it = getSubjectB(id);
+    addAttempt({ at: Date.now(), id: id, title: it ? it.title : "", correct: !!correct, sec: sec||0 });
+    lsSet(LAST_KEY, id);
     return p;
   }
   function attachProgress(obj){
@@ -465,326 +502,175 @@
     return obj;
   }
 
-  /* ============ お試し用サンプルコンテンツ ============
-     ・Supabase設定時：共有テーブルが空のときに一度だけ投入する初期データ
-     ・未設定時（オフライン）：そのままローカルの初期データとして使用
-  ============================================================ */
-  function buildSeedContent(){
-    var content = { decks: [], questions: [], subjectB: [] };
-    content.decks.push({ key:"capitals", name: "サンプルデッキ：世界の首都", color: DECK_COLORS[0] });
-    [
-      { q: "オーストラリアの首都は？", c: ["シドニー","キャンベラ","メルボルン","パース"], a: 1, e: "シドニーは最大都市ですが首都はキャンベラです。" },
-      { q: "カナダの首都は？", c: ["トロント","バンクーバー","オタワ","モントリオール"], a: 2, e: "" },
-      { q: "スイスの首都は？", c: ["ジュネーブ","チューリッヒ","ベルン","バーゼル"], a: 2, e: "" },
-      { q: "トルコの首都は？", c: ["イスタンブール","アンカラ","イズミル","アダナ"], a: 1, e: "最大都市イスタンブールと混同しやすい代表例。" }
-    ].forEach(function(s){ content.questions.push({ deckKey:"capitals", question:s.q, choices:s.c, correctIndex:s.a, explanation:s.e }); });
+  /* ============ 日別の学習量・回答履歴 ============ */
+  function pad2(n){ return (n<10?"0":"") + n; }
+  function dayKey(ts){ var d = new Date(ts || Date.now()); return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
+  function loadDaily(){ var o = lsGet(DAILY_KEY, {}); return (o && typeof o==="object") ? o : {}; }
+  function saveDaily(m){ lsSet(DAILY_KEY, m); }
+  function bumpDaily(correct, sec){
+    var m = loadDaily(), k = dayKey();
+    var e = m[k] || { n:0, c:0, t:0 };
+    e.n++; if(correct) e.c++; e.t = (e.t||0) + (sec||0);
+    m[k] = e; saveDaily(m);
+  }
+  function dayRank(e){
+    if(!e || e.n < 3) return null; // 回答が少ないうちはランクを出さない
+    var avg = e.t ? e.t / e.n : 10;
+    return computeRank(Math.round(e.c / e.n * 100), avg).label;
+  }
+  function loadAttempts(){ var a = lsGet(ATTEMPT_KEY, []); return Array.isArray(a) ? a : []; }
+  function saveAttempts(a){ lsSet(ATTEMPT_KEY, a.slice(-3000)); }
+  function addAttempt(x){ var a = loadAttempts(); a.push(x); saveAttempts(a); }
 
-    content.decks.push({ key:"pokemon", name: "ポケモン種族値クイズ（お試し）", color: DECK_COLORS[1] });
-    [
-      { q: "ピカチュウの「すばやさ」種族値は？", c: ["55","70","90","110"], a: 2, e: "ピカチュウはすばやさに特化した配分です。" },
-      { q: "リザードンの「とくこう」種族値は？", c: ["84","100","109","120"], a: 2, e: "リザードンは特殊アタッカー寄りのステータスです。" },
-      { q: "カビゴンのHP種族値は？", c: ["110","140","160","180"], a: 2, e: "カビゴンはHPが非常に高いのが特徴です。" },
-      { q: "ミュウツーの「とくこう」種族値は？", c: ["130","145","154","160"], a: 2, e: "全ステータス合計680という高水準を誇ります。" },
-      { q: "ゲンガーが最も高い種族値を持つステータスは？", c: ["こうげき","とくこう","ぼうぎょ","HP"], a: 1, e: "ゲンガーのとくこうは130で、素早さ(110)と並ぶ持ち味です。" },
-      { q: "カイリューの「こうげき」種族値は？", c: ["110","120","134","140"], a: 2, e: "合計種族値600の準伝説級ステータスです。" },
-      { q: "ギャラドスの「ぼうぎょ」種族値は？", c: ["60","79","90","100"], a: 1, e: "見た目に反して物理耐久は普通程度です。" },
-      { q: "フーディンの「すばやさ」種族値は？", c: ["100","110","120","130"], a: 2, e: "特殊アタッカーとして高い素早さを持ちます。" },
-      { q: "カメックスの種族値合計は？", c: ["500","510","530","550"], a: 2, e: "カメックスの種族値合計は530です。" },
-      { q: "カビゴンとゲンガー、すばやさ種族値が高いのはどちら？", c: ["カビゴン","ゲンガー","同じ","データなし"], a: 1, e: "カビゴンは30、ゲンガーは110と大きな差があります。" }
-    ].forEach(function(s){ content.questions.push({ deckKey:"pokemon", question:s.q, choices:s.c, correctIndex:s.a, explanation:s.e }); });
-
-    content.subjectB.push({
-      title: "サンプル：合計値を求めるループ",
-      questionText: "整数型: i, sum\nsum ← 0\nfor (i を 1 から 5 まで 1 ずつ増やす)\n    sum ← sum + i\nendfor\n\nこの処理が終了したとき、sum の値はどれか。",
-      choices: ["10","15","20","25"], correctIndex: 1,
-      explanation: "sum は 1+2+3+4+5 = 15 になる。\ni=1: sum=1\ni=2: sum=3\ni=3: sum=6\ni=4: sum=10\ni=5: sum=15"
+  function computeStreak(){
+    var m = loadDaily(), DAY = 86400000;
+    function has(ts){ var e = m[dayKey(ts)]; return e && e.n>0; }
+    var now = Date.now(), cur = 0, t = now;
+    if(!has(t)) t -= DAY; // 今日まだ学習していなくても、昨日までの連続は途切れていない扱い
+    while(has(t)){ cur++; t -= DAY; }
+    var keys = Object.keys(m).filter(function(k){ return m[k].n>0; }).sort();
+    var best = 0, run = 0, prev = null;
+    keys.forEach(function(k){
+      var parts = k.split("-"), t0 = new Date(+parts[0], +parts[1]-1, +parts[2], 12).getTime();
+      if(prev !== null && Math.round((t0-prev)/DAY) === 1) run++; else run = 1;
+      if(run>best) best = run; prev = t0;
     });
-    return content;
+    var td = m[dayKey()] || { n:0, c:0, t:0 };
+    var totalAnswers = 0, totalCorrect = 0, totalSec = 0;
+    keys.forEach(function(k){ totalAnswers += m[k].n; totalCorrect += m[k].c; totalSec += (m[k].t||0); });
+    return { current:cur, best:best, todayCount:td.n, totalDays:keys.length, totalAnswers:totalAnswers, totalCorrect:totalCorrect,
+             accuracy: totalAnswers ? Math.round(totalCorrect/totalAnswers*100) : 0, avgSec: totalAnswers ? Math.round(totalSec/totalAnswers) : 0 };
   }
 
-  function localSeedToContent(){
-    var seed = buildSeedContent();
-    var db = { decks: [], questions: [], subjectB: [] };
-    var keyToId = {};
-    seed.decks.forEach(function(d){
-      var id = uid();
-      keyToId[d.key] = id;
-      db.decks.push({ id:id, name:d.name, color:d.color, createdAt: Date.now() });
-    });
-    seed.questions.forEach(function(q, i){
-      db.questions.push(attachProgress({ id: uid(), deckId: keyToId[q.deckKey], question:q.question, choices:q.choices, correctIndex:q.correctIndex, explanation:q.explanation, createdAt: Date.now()+i }));
-    });
-    seed.subjectB.forEach(function(s, i){
-      db.subjectB.push(attachProgress({ id: uid(), title:s.title, questionText:s.questionText, choices:s.choices, correctIndex:s.correctIndex, explanation:s.explanation, createdAt: Date.now()+1000+i }));
-    });
-    return db;
+  /* 復習スケジュール：レベルごとの間隔（日）。日付基準なので「翌朝から出題」になる */
+  var REVIEW_DAYS = [0,1,2,4,7,14];
+  function startOfDay(ts){ var d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); }
+  function dueTime(p){
+    var days = REVIEW_DAYS[Math.max(0, Math.min(5, p.level||0))];
+    return days===0 ? (p.lastAt||0) : startOfDay(p.lastAt||0) + days*86400000;
   }
+  function isDue(p){ return p.seenCount>0 && Date.now() >= dueTime(p); }
+  function isWeak(p){ return p.seenCount>0 && p.wrongCount>0 && ((p.level||0) <= 2 || (p.streakWrong||0) >= 1); }
+  function weakScore(p){ return (p.streakWrong||0)*3 + (p.wrongCount/Math.max(1,p.seenCount))*5 + (5-(p.level||0))*0.5; }
+  function sortWeak(arr){ return arr.slice().sort(function(a,b){ return weakScore(getProgress(b.id)) - weakScore(getProgress(a.id)); }); }
+  function weakSubjectB(){ return sortWeak(DB.subjectB.filter(function(x){ return isWeak(getProgress(x.id)); })); }
+  function dueSubjectB(){ return orderedProblems().filter(function(x){ return isDue(getProgress(x.id)); }); }
+  function newSubjectB(){ return orderedProblems().filter(function(x){ return getProgress(x.id).seenCount === 0; }); }
+  function fmtSec(sec){ if(sec===undefined||sec===null) return ""; return sec>=60 ? Math.floor(sec/60)+"分"+(sec%60)+"秒" : sec+"秒"; }
+  function orderedProblems(){ return DB.subjectB.slice().sort(function(a,b){ return a.createdAt-b.createdAt; }); }
+  function groupOf(title){ return String(title||"").replace(/\s*問\s*\d+.*$/, "").trim() || "その他"; }
 
-  /* ============ ローカル保存（Supabase未設定時のオフラインフォールバック） ============ */
-  function saveLocalContent(){
-    if(supabaseReady) return;
+  /* ============ バックアップ（問題・習熟度・履歴・メモをJSONで保存/復元） ============ */
+  function plainItem(s){ return { id:s.id, title:s.title, questionText:s.questionText, choices:s.choices, correctIndex:s.correctIndex, explanation:s.explanation, createdAt:s.createdAt }; }
+  function buildBackup(){
+    var memos = {}, hls = {};
     try{
-      var plain = {
-        decks: DB.decks.map(function(d){ return { id:d.id, name:d.name, color:d.color, createdAt:d.createdAt }; }),
-        questions: DB.questions.map(function(q){ return { id:q.id, deckId:q.deckId, question:q.question, choices:q.choices, correctIndex:q.correctIndex, explanation:q.explanation, createdAt:q.createdAt }; }),
-        subjectB: DB.subjectB.map(function(s){ return { id:s.id, title:s.title, questionText:s.questionText, choices:s.choices, correctIndex:s.correctIndex, explanation:s.explanation, createdAt:s.createdAt }; })
-      };
-      localStorage.setItem(DB_KEY, JSON.stringify(plain));
-    }catch(e){}
-  }
-  function loadLocalContent(){
-    try{
-      var raw = localStorage.getItem(DB_KEY);
-      if(raw){
-        var parsed = JSON.parse(raw);
-        if(parsed && Array.isArray(parsed.decks)){
-          parsed.questions.forEach(attachProgress);
-          parsed.subjectB.forEach(attachProgress);
-          return parsed;
-        }
+      for(var i=0;i<localStorage.length;i++){
+        var k = localStorage.key(i);
+        if(k.indexOf("sb_memo_")===0) memos[k] = localStorage.getItem(k);
+        else if(k.indexOf("sb_hl_")===0) hls[k] = localStorage.getItem(k);
       }
     }catch(e){}
-    return localSeedToContent();
+    return { app:"monoxerX", version:2, exportedAt: Date.now(), subjectB: DB.subjectB.map(plainItem), progress: progressMap, attempts: loadAttempts(), daily: loadDaily(), memos: memos, highlights: hls };
   }
-
-  /* ============ 共有クラウドDB（Supabase）マッピング ============ */
-  function upsertLocal(arr, obj){
-    var idx = arr.findIndex(function(x){ return x.id===obj.id; });
-    if(idx>=0) arr[idx] = obj; else arr.push(obj);
-  }
-  function mapDeckRow(row){
-    return { id: row.id, name: row.name, color: row.color, createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now() };
-  }
-  function mapQuestionRow(row){
-    return attachProgress({ id: row.id, deckId: row.deck_id, question: row.question, choices: row.choices, correctIndex: row.correct_index, explanation: row.explanation||"", createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now() });
-  }
-  function mapSubjectBRow(row){
-    return attachProgress({ id: row.id, title: row.title||"", questionText: row.question_text, choices: row.choices||["","","",""], correctIndex: row.correct_index||0, explanation: row.explanation||"", createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now() });
-  }
-
-  function fetchAllContent(){
-    if(!supabaseReady) return Promise.resolve(false);
-    return Promise.all([
-      supabaseClient.from("decks").select("*").order("created_at"),
-      supabaseClient.from("questions").select("*").order("created_at"),
-      supabaseClient.from("subject_b").select("*").order("created_at")
-    ]).then(function(results){
-      var dR=results[0], qR=results[1], sR=results[2];
-      if(dR.error || qR.error || sR.error){
-        console.warn("fetchAllContent failed:", dR.error||qR.error||sR.error);
-        contentStatus = "error";
-        return false;
-      }
-      DB.decks = (dR.data||[]).map(mapDeckRow);
-      DB.questions = (qR.data||[]).map(mapQuestionRow);
-      DB.subjectB = (sR.data||[]).map(mapSubjectBRow);
-      if(DB.decks.length===0 && DB.questions.length===0 && DB.subjectB.length===0){
-        return seedCloudIfEmpty();
-      }
-      contentStatus = "ready";
-      return true;
+  function restoreBackup(data){
+    if(!data || data.app!=="monoxerX") throw new Error("monoxerXのバックアップファイルではありません");
+    var added = 0;
+    (data.subjectB||[]).forEach(function(s){
+      if(!s || !s.questionText) return;
+      if(DB.subjectB.some(function(x){ return x.id===s.id || (s.title && x.title===s.title); })) return;
+      DB.subjectB.push(mapItem(s)); added++;
     });
-  }
-
-  function seedCloudIfEmpty(){
-    var seed = buildSeedContent();
-    var deckPayload = seed.decks.map(function(d){ return { name:d.name, color:d.color }; });
-    return supabaseClient.from("decks").insert(deckPayload).select().then(function(res){
-      if(res.error){ console.warn("seed decks failed:", res.error); contentStatus="error"; return false; }
-      var keyToId = {};
-      res.data.forEach(function(row, i){ keyToId[seed.decks[i].key] = row.id; });
-      var qPayload = seed.questions.map(function(q){ return { deck_id: keyToId[q.deckKey], question:q.question, choices:q.choices, correct_index:q.correctIndex, explanation:q.explanation||"" }; });
-      var sbPayload = seed.subjectB.map(function(s){ return { title:s.title||"", question_text:s.questionText, choices:s.choices||["","","",""], correct_index: typeof s.correctIndex==="number"?s.correctIndex:0, explanation:s.explanation||"" }; });
-      var tasks = [];
-      if(qPayload.length) tasks.push(supabaseClient.from("questions").insert(qPayload));
-      if(sbPayload.length) tasks.push(supabaseClient.from("subject_b").insert(sbPayload));
-      return Promise.all(tasks).then(function(){ contentStatus = "ready"; return fetchAllContent(); });
+    saveContent();
+    var pm = data.progress || {};
+    Object.keys(pm).forEach(function(id){
+      var a = progressMap[id], b = pm[id];
+      if(!a || (b.lastAt||0) > (a.lastAt||0) || ((b.lastAt||0)===(a.lastAt||0) && b.seenCount > a.seenCount)){ progressMap[id] = b; }
     });
+    saveProgressMap();
+    var at = loadAttempts(), seen = {}; at.forEach(function(h){ seen[h.at+"_"+h.id] = true; });
+    (data.attempts||[]).forEach(function(h){ var k = h.at+"_"+h.id; if(!seen[k]){ at.push(h); seen[k] = true; } });
+    at.sort(function(a,b){ return a.at-b.at; }); saveAttempts(at);
+    var dl = loadDaily(), db = data.daily || {};
+    Object.keys(db).forEach(function(k){ if(!dl[k] || db[k].n > dl[k].n) dl[k] = db[k]; });
+    saveDaily(dl);
+    try{
+      Object.keys(data.memos||{}).forEach(function(k){ if(!localStorage.getItem(k)) localStorage.setItem(k, data.memos[k]); });
+      Object.keys(data.highlights||{}).forEach(function(k){ if(!localStorage.getItem(k)) localStorage.setItem(k, data.highlights[k]); });
+    }catch(e){}
+    DB.subjectB.forEach(attachProgress);
+    return added;
   }
 
-  function setupRealtime(){
-    if(!supabaseReady) return;
-    supabaseClient.channel("shared-content")
-      .on("postgres_changes", { event:"*", schema:"public", table:"decks" }, function(payload){ applyDeckChange(payload); })
-      .on("postgres_changes", { event:"*", schema:"public", table:"questions" }, function(payload){ applyQuestionChange(payload); })
-      .on("postgres_changes", { event:"*", schema:"public", table:"subject_b" }, function(payload){ applySubjectBChange(payload); })
-      .subscribe();
+  /* ============ 問題データ（この端末に保存） ============ */
+  var SEED = {"subjectB":[{"title":"IPAサンプル問題 問1（変数の値の入れ替え）","questionText":"次のプログラムを実行すると、\" 　 \"と出力される。\n\n〔プログラム〕\n整数型: x ← 1\n整数型: y ← 2\n整数型: z ← 3\nx ← y\ny ← z\nz ← x\nyの値 と zの値 をこの順にコンマ区切りで出力する\n\n空欄に入れる正しい答えはどれか。","choices":["1,2","1,3","2,1","2,3","3,1","3,2"],"correctIndex":5,"explanation":"【結論】\n出力は 3,2 です。\n\n【考え方】\n代入文「変数 ← 式」は、右側の式の「今の値」を左側の変数に入れる命令です。上から順に、そのとき変数に入っている値で実行されます。ここで大事なのは、代入すると元の値は上書きされて消える、という点です。\n\n【動く順番】\n最初: x=1, y=2, z=3\n1. x ← y を実行。y は 2 なので x=2 になる(x の元の値 1 は消える)。 状態: x=2, y=2, z=3\n2. y ← z を実行。z は 3 なので y=3 になる(y の元の値 2 は消える)。 状態: x=2, y=3, z=3\n3. z ← x を実行。x は今 2 なので z=2 になる。 状態: x=2, y=3, z=2\n4. y の値と z の値をこの順に出力するので、3,2 と出力される。\n\n【似た選択肢の正体】\n- 2,3 : y と z ではなく x と y の値を出力した場合の答えです(x=2, y=3)。出力するのは y と z です。\n- 3,1 : z ← x の x を、最初の値 1 のままだと思い込んだ誤りです。x は x ← y で既に 2 に書き換わっています。\n- 2,1 や 1,2 : 代入がまだ実行されていない、または一部しか効いていないと考えた誤りです。\n\n【ポイント】\n代入は上から順に、その時点の値で実行されます。変数ごとの値を表に書いて1行ずつ更新すれば間違えません。「x ← y; y ← z; z ← x」は入れ替え(スワップ)の途中で値が消える典型例でもあります。"},{"title":"IPAサンプル問題 問2（FizzBuzz判定）","questionText":"次のプログラム中の a ～ c に入れる正しい答えの組合せはどれか。\n\n関数 fizzBuzz は、引数で与えられた値が、3 で割り切れて 5 で割り切れない場合は\"3 で割り切れる\"を、5 で割り切れて 3 で割り切れない場合は\"5 で割り切れる\"を、3 と 5 で割り切れる場合は\"3 と 5 で割り切れる\"を返す。それ以外の場合は\"3 でも 5 でも割り切れない\"を返す。\n\n〔プログラム〕\n○文字列型: fizzBuzz(整数型: num)\n 文字列型: result\n if (num が  a  で割り切れる)\n   result ← \" a で割り切れる\"\n elseif (num が  b  で割り切れる)\n   result ← \" b で割り切れる\"\n elseif (num が  c  で割り切れる)\n   result ← \" c で割り切れる\"\n else\n   result ← \"3 でも 5 でも割り切れない\"\n endif\n return result\n\n空欄 a ～ c に入れる正しい答えの組合せはどれか。","choices":["a: 3 ／ b: 3と5 ／ c: 5","a: 3 ／ b: 5 ／ c: 3と5","a: 3と5 ／ b: 3 ／ c: 5","a: 5 ／ b: 3 ／ c: 3と5","a: 5 ／ b: 3と5 ／ c: 3"],"correctIndex":2,"explanation":"【結論】\na は「3と5」、b は「3」、c は「5」の組合せです。\n\n【考え方】\nif と elseif は上から順に条件を調べ、最初に真になった所だけを実行し、後ろは調べません。そのため、条件の並べ方が結果を左右します。\n\n「3 でも 5 でも割り切れる数」(たとえば 15)は、「3 で割り切れる」条件にも「5 で割り切れる」条件にも当てはまります。もし先に「3 で割り切れる」を調べてしまうと、15 が「3 で割り切れる」と返され、本来の「3 と 5 で割り切れる」になりません。そこで、最も限定された条件である「3 と 5 で割り切れる」を一番最初に置く必要があります。その後は 3 と 5 のどちらを先に調べても、既に両方で割り切れる数は除かれているので正しく判定できます。\n\n【動く順番】\na=3と5、b=3、c=5 として、いくつかの値で確認します。\n- num=15 : 最初の条件(3 と 5 の両方で割り切れる)が真。\"3 と 5 で割り切れる\"を返す。\n- num=9 : 最初の条件は偽(9 は 5 で割れない)。次の「3 で割り切れる」が真。\"3 で割り切れる\"を返す。\n- num=10 : 最初は偽、次の 3 も偽。3 番目の「5 で割り切れる」が真。\"5 で割り切れる\"を返す。\n- num=7 : すべて偽なので else の\"3 でも 5 でも割り切れない\"を返す。\n\n【似た選択肢の正体】\n- 先頭が 3 の組合せ : num=15 を入れると最初の条件で真になり、\"3 で割り切れる\"と返してしまいます。3 と 5 の両方で割り切れる場合が判定できません。\n- 先頭が 5 の組合せ : 同様に、num=15 が最初の「5 で割り切れる」で真になってしまい、誤りです。\n- a が 3 と 5 でも、b と c が 5 と 3 の順などの組合せは、結果文字列が「3 と 5」「3」「5」の対応を満たさないものがあります。ここでは条件の並びが「3と5 → 3 → 5」であることを確認してください(5 → 3 の順でも動作はしますが、選択肢にはありません)。\n\n【ポイント】\nif / elseif の連鎖では、「範囲の狭い(厳しい)条件を先に」置くのが鉄則です。FizzBuzz 問題では「15 の倍数」を最初に判定するのが定番です。"},{"title":"IPAサンプル問題 問3（累積和の配列）","questionText":"次の記述中の 　 に入れる正しい答えを選べ。ここで、配列の要素番号は 1 から始まる。\n\n関数 makeNewArray は、要素数 2 以上の整数型の配列を引数にとり、整数型の配列を返す関数である。関数 makeNewArray を makeNewArray({3, 2, 1, 6, 5, 4})として呼び出したとき、戻り値の配列の要素番号 5 の値は 　 となる。\n\n〔プログラム〕\n○整数型の配列: makeNewArray(整数型の配列: in)\n 整数型の配列: out ← {} // 要素数0の配列\n 整数型: i, tail\n outの末尾 に in[1]の値 を追加する\n for (i を 2 から inの要素数 まで 1 ずつ増やす)\n   tail ← out[outの要素数]\n   outの末尾 に (tail ＋ in[i]) の結果を追加する\n endfor\n return out\n\n空欄に入れる正しい答えはどれか。","choices":["5","6","9","11","12","17","21"],"correctIndex":5,"explanation":"【結論】\n戻り値の要素番号 5 の値は 17 です。\n\n【考え方】\nプログラムは、まず out の先頭に in[1] をそのまま入れます。その後、for で i=2 から最後まで、「out の最後の要素(tail)に in[i] を足した値」を out の末尾に追加します。つまり out の各要素は「in の先頭からその位置までの合計(累積和)」になります。\n\n【動く順番】\nin = {3, 2, 1, 6, 5, 4}(要素数 6)\n最初: out = {3}\n- i=2 : tail=3、in[2]=2 なので 3+2=5 を追加。 out = {3, 5}\n- i=3 : tail=5、in[3]=1 なので 5+1=6 を追加。 out = {3, 5, 6}\n- i=4 : tail=6、in[4]=6 なので 6+6=12 を追加。 out = {3, 5, 6, 12}\n- i=5 : tail=12、in[5]=5 なので 12+5=17 を追加。 out = {3, 5, 6, 12, 17}\n- i=6 : tail=17、in[6]=4 なので 17+4=21 を追加。 out = {3, 5, 6, 12, 17, 21}\n要素番号は 1 から始まるので、要素番号 5 は 17 です。\n\n【似た選択肢の正体】\n- 12 : 要素番号 4 の値です。要素番号を 0 始まりで数えた(5 番目ではなく添字 5 の次)など、1 つずれた誤りです。\n- 21 : 最後の要素(要素番号 6)の値で、配列全体の合計です。\n- 6 : 要素番号 3 の値、または in[4] の値と取り違えた誤りです。\n\n【ポイント】\n要素番号が 1 始まりである点に注意します。「前の結果に今の要素を足して追加する」処理は累積和の定番で、途中経過を表に書き出すと確実に求まります。"},{"title":"IPAサンプル問題 問4（最大公約数）","questionText":"次のプログラム中の a ～ c に入れる正しい答えの組合せはどれか。\n\n関数 gcd は、引数で与えられた二つの正の整数 num1 と num2 の最大公約数を、次の(1)～(3)の性質を利用して求める。\n(1) num1 と num2 が等しいとき、num1 と num2 の最大公約数は num1 である。\n(2) num1 が num2 より大きいとき、num1 と num2 の最大公約数は、(num1 － num2)と num2 の最大公約数と等しい。\n(3) num2 が num1 より大きいとき、num1 と num2 の最大公約数は、(num2 － num1)と num1 の最大公約数と等しい。\n\n〔プログラム〕\n○整数型: gcd(整数型: num1, 整数型: num2)\n 整数型: x ← num1\n 整数型: y ← num2\n  a \n   if (  b  )\n     x ← x － y\n   else\n     y ← y － x\n   endif\n  c \n return x\n\n空欄 a ～ c に入れる正しい答えの組合せはどれか。","choices":["a: if (x ≠ y) ／ b: x ＜ y ／ c: endif","a: if (x ≠ y) ／ b: x ＞ y ／ c: endif","a: while (x ≠ y) ／ b: x ＜ y ／ c: endwhile","a: while (x ≠ y) ／ b: x ＞ y ／ c: endwhile"],"correctIndex":3,"explanation":"【結論】\na は while (x ≠ y)、b は x ＞ y、c は endwhile の組合せです。\n\n【考え方】\n性質(2)(3)は「大きい方から小さい方を引いても最大公約数は変わらない」ということです。これを、2 数が等しくなるまで繰り返せば、等しくなった値が最大公約数です(性質(1))。\n\n- 繰返しが必要 : 引き算は 1 回では終わらないので、if ではなく while を使います。「x ≠ y の間」繰り返し、x と y が等しくなったら終了します。\n- b の条件 : 処理は「x ← x － y」なので、x が大きいとき(x ＞ y)に実行するのが正しい。そうでなければ y ← y － x で、y の方が大きいときの処理になります。\n- c : while に対応する終わりは endwhile です。\n\n【動く順番】\ngcd(12, 8) で確認します。x=12, y=8。\n1. x≠y で真。x＞y なので x ← 12－8=4。 x=4, y=8\n2. x≠y で真。x＞y は偽なので y ← 8－4=4。 x=4, y=4\n3. x≠y が偽になり繰返し終了。return 4。12 と 8 の最大公約数は 4 なので正しい。\n\n【似た選択肢の正体】\n- if (x ≠ y) を使う組合せ : 引き算を 1 回しかしないので、gcd(12, 8) では x=4, y=8 で終わってしまい、return x は 4 になる場合でも他の値では誤ります(たとえば gcd(8, 12) は x=8 のまま 8 が返り、最大公約数 4 になりません)。\n- b が x ＜ y の組合せ : 引く向きが逆になります。while と組み合わせても、gcd(12, 8) では x＜y が偽なので y ← 8－12=-4、次は y ← -4－12=-16 と y が負の方向へ減り続け、x ≠ y がいつまでも真のままで止まりません。\n\n【ポイント】\n互除法(引き算版)です。「繰り返しなら while」「大きい方から小さい方を引く」という向きの2点を押さえましょう。"},{"title":"IPAサンプル問題 問5（pow関数で平方根）","questionText":"次のプログラム中の 　 に入れる正しい答えを選べ。\n\n関数 calc は、正の実数 x と y を受け取り、√(x2 ＋ y2)(x の 2 乗と y の 2 乗の和の平方根)の計算結果を返す。関数 calc が使う関数 pow は、第 1 引数として正の実数 a を、第 2 引数として実数 b を受け取り、a の b 乗の値を実数型で返す。\n\n〔プログラム〕\n○実数型: calc(実数型: x, 実数型: y)\n return 　\n\n空欄に入れる正しい答えはどれか。","choices":["(pow(x, 2) ＋ pow(y, 2)) ÷ pow(2, 0.5)","(pow(x, 2) ＋ pow(y, 2)) ÷ pow(x, y)","pow(2, pow(x, 0.5)) ＋ pow(2, pow(y, 0.5))","pow(pow(pow(2, x), y), 0.5)","pow(pow(x, 2) ＋ pow(y, 2), 0.5)","pow(x, 2) × pow(y, 2) ÷ pow(x, y)","pow(x, y) ÷ pow(2, 0.5)"],"correctIndex":4,"explanation":"【結論】\npow(pow(x, 2) ＋ pow(y, 2), 0.5) が正しい式です。\n\n【考え方】\n平方根は「0.5 乗」と同じです。つまり √A = A の 0.5 乗 = pow(A, 0.5) です。ここで A = x の 2 乗 + y の 2 乗なので、A を pow(x, 2) ＋ pow(y, 2) と書き、全体を 0.5 乗します。\n\n【動く順番】\nx=3, y=4 で計算します。\n1. pow(x, 2) = 9\n2. pow(y, 2) = 16\n3. 9 ＋ 16 = 25\n4. pow(25, 0.5) = 5\nこれは √(9+16) = 5 と一致します。\n\n【似た選択肢の正体】\n- (pow(x, 2) ＋ pow(y, 2)) ÷ pow(2, 0.5) : 平方根を取る代わりに「√2 で割る」式です。25 ÷ 1.414... ≒ 17.7 となり 5 になりません。\n- pow(2, pow(x, 0.5)) ＋ pow(2, pow(y, 0.5)) : 2 の「√x 乗」を足す式で、平方根の位置も意味も違います。\n- pow(pow(pow(2, x), y), 0.5) : 2 の x 乗の y 乗の平方根で、x と y の2乗和とは無関係です。x=3, y=4 だと 2 の 12 乗の平方根 = 64 になります。\n\n【ポイント】\n「a の 0.5 乗 = a の平方根」を覚えておくこと。また、式を内側から順に計算して、具体的な値(3 と 4 の直角三角形で斜辺 5)で確かめると、紛らわしい選択肢を消せます。"},{"title":"IPAサンプル問題 問6（ビット列の反転）","questionText":"次のプログラム中の 　 に入れる正しい答えを選べ。\n\n関数 rev は 8 ビット型の引数 byte を受け取り、ビットの並びを逆にした値を返す。例えば、関数 rev を rev(01001011) として呼び出すと、戻り値は 11010010 となる。\nなお、演算子 ∧ はビット単位の論理積、演算子 ∨ はビット単位の論理和、演算子 >> は論理右シフト、演算子 << は論理左シフトを表す。例えば、value >> n は value の値を n ビットだけ右に論理シフトし、value << n は value の値を n ビットだけ左に論理シフトする。\n\n〔プログラム〕\n○8 ビット型: rev(8 ビット型: byte)\n 8 ビット型: rbyte ← byte\n 8 ビット型: r ← 00000000\n 整数型: i\n for (i を 1 から 8 まで 1 ずつ増やす)\n    　\n endfor\n return r\n\n空欄に入れる正しい答えはどれか。","choices":["r ← (r << 1) ∨ (rbyte ∧ 00000001)\nrbyte ← rbyte >> 1","r ← (r << 7) ∨ (rbyte ∧ 00000001)\nrbyte ← rbyte >> 7","r ← (rbyte << 1) ∨ (rbyte >> 7)\nrbyte ← r","r ← (rbyte >> 1) ∨ (rbyte << 7)\nrbyte ← r"],"correctIndex":0,"explanation":"【結論】\nr を 1 ビット左にずらしながら、rbyte の最下位ビットを r の最下位に付け足し、rbyte を 1 ビット右にずらす組合せ(r ← (r << 1) ∨ (rbyte ∧ 00000001) と rbyte ← rbyte >> 1)です。\n\n【考え方】\nビット列の反転は「元の値の下位ビットから 1 つずつ取り出し、結果の上位側から順に並べる」ことで実現できます。\n- rbyte ∧ 00000001 : rbyte の最下位ビットだけを取り出す。\n- r << 1 : これまで作った結果を 1 ビット左にずらし、最下位に空きを作る。\n- ∨ : 空いた最下位に、取り出したビットを入れる。\n- rbyte >> 1 : 次の下位ビットを使えるよう、rbyte を右へ 1 ビットずらす。\nこれを 8 回繰り返せば、最初に取り出したビットが最終的に最上位に、最後に取り出したビットが最下位に来て、並びが逆になります。\n\n【動く順番】\nbyte = 01001011 で最初の数回を追います。\n1. r=00000000 → 左シフト 00000000、rbyte の最下位は 1 → r=00000001、rbyte=00100101\n2. r を左シフトして 00000010、最下位 1 → r=00000011、rbyte=00010010\n3. r を左シフトして 00000110、最下位 0 → r=00000110、rbyte=00001001\n4. r を左シフトして 00001100、最下位 1 → r=00001101、rbyte=00000100\n5〜8 回目で残りのビット 0,0,1,0 が順に入り、最終的に r=11010010 となる。期待値の 11010010 と一致します。\n\n【似た選択肢の正体】\n- r << 7 と rbyte >> 7 を使う組合せ : 1 回で 7 ビットずらすため、ビットを 1 つずつ取り出せず、正しい並びになりません。\n- rbyte ← r とする 2 つの組合せ : 左(または右)に 1 ビット巡回させる式で、全体を 8 回回すと元の並びに戻るだけで、ビットの並びは反転しません。\n\n【ポイント】\n「下位ビットを取り出す→結果を左にずらして付け足す→元を右にずらす」が、ビット反転の定番パターンです。8 ビット分、値を書き出して確認しましょう。"},{"title":"IPAサンプル問題 問7（階乗の再帰）","questionText":"次のプログラム中の 　 に入れる正しい答えを選べ。\n\n関数 factorial は非負の整数 n を引数にとり、その階乗を返す関数である。非負の整数 n の階乗は n が 0 のときに 1 になり、それ以外の場合は 1 から n までの整数を全て掛け合わせた数となる。\n\n〔プログラム〕\n○整数型: factorial(整数型: n)\n if (n ＝ 0)\n   return 1\n endif\n return 　\n\n空欄に入れる正しい答えはどれか。","choices":["(n － 1) × factorial(n)","factorial(n － 1)","n","n × (n － 1)","n × factorial(1)","n × factorial(n － 1)"],"correctIndex":5,"explanation":"【結論】\nn × factorial(n － 1) です。\n\n【考え方】\n階乗は「n! = n × (n－1)!」という関係を持ちます。関数が自分自身を呼ぶ再帰で書くと、n が 0 なら 1 を返し(終了条件)、そうでなければ n に「1 つ小さい数の階乗」を掛けて返します。再帰呼び出しでは、引数が必ず終了条件(n=0)に近づく必要があります。\n\n【動く順番】\nfactorial(3) を追います。\n1. factorial(3) : n=3 は 0 でないので 3 × factorial(2) を計算するため呼び出す。\n2. factorial(2) : 2 × factorial(1)\n3. factorial(1) : 1 × factorial(0)\n4. factorial(0) : n=0 なので 1 を返す。\n5. 戻りながら計算: factorial(1)=1×1=1、factorial(2)=2×1=2、factorial(3)=3×2=6\n3! = 6 で正しい。\n\n【似た選択肢の正体】\n- (n － 1) × factorial(n) : 同じ n で自分を呼ぶため、引数が小さくならず、永久に再帰を続けて終わりません(しかも n － 1 を掛けるだけで階乗にもなりません)。\n- factorial(n － 1) : n を掛けていないので、結局どの n でも 1 が返ります。\n- n × factorial(1) : 常に n × 1 = n を返す式で、n=3 のとき 6 になるべき所が 3 になり誤りです。\n- n × (n － 1) : 関数を使わない式で、n=3 のとき 6 になりますが、n=4 では 12 となり、24 になるべき所と合いません。\n\n【ポイント】\n再帰関数は「終了条件」と「問題を小さくして自分を呼ぶ式」の 2 点セットで作ります。小さな値(3 など)で呼び出しの流れを書いて確認するのが有効です。"},{"title":"IPAサンプル問題 問8（優先度付きキュー）","questionText":"次の記述中の 　 に入れる正しい答えを選べ。\n\n優先度付きキューを操作するプログラムである。優先度付きキューとは扱う要素に優先度を付けたキューであり、要素を取り出す際には優先度の高いものから順番に取り出される。クラス PrioQueue は優先度付きキューを表すクラスである。クラス PrioQueue の説明を図に示す。ここで、優先度は整数型の値 1、2、3 のいずれかであり、小さい値ほど優先度が高いものとする。\n手続 prioSched を呼び出したとき、出力は 　 の順となる。\n\n図 クラス PrioQueue の説明\n[コンストラクタ]\n PrioQueue() : 空の優先度付きキューを生成する。\n[メソッド]\n enqueue(文字列型: s, 整数型: prio) 戻り値: なし\n   優先度付きキューに、文字列 s を要素として、優先度 prio で追加する。\n dequeue() 戻り値: 文字列型\n   優先度付きキューからキュー内で最も優先度の高い要素を取り出して返す。最も優先度の高い要素が複数あるときは、そのうちの最初に追加された要素を一つ取り出して返す。\n size() 戻り値: 整数型\n   優先度付きキューに格納されている要素の個数を返す。\n\n〔プログラム〕\n○prioSched()\n PrioQueue: prioQueue ← PrioQueue()\n prioQueue.enqueue(\"A\", 1)\n prioQueue.enqueue(\"B\", 2)\n prioQueue.enqueue(\"C\", 2)\n prioQueue.enqueue(\"D\", 3)\n prioQueue.dequeue() /* 戻り値は使用しない */\n prioQueue.dequeue() /* 戻り値は使用しない */\n prioQueue.enqueue(\"D\", 3)\n prioQueue.enqueue(\"B\", 2)\n prioQueue.dequeue() /* 戻り値は使用しない */\n prioQueue.dequeue() /* 戻り値は使用しない */\n prioQueue.enqueue(\"C\", 2)\n prioQueue.enqueue(\"A\", 1)\n while (prioQueue.size() が 0 と等しくない)\n   prioQueue.dequeue() の戻り値を出力\n endwhile\n\n空欄に入れる正しい答えはどれか。","choices":["\"A\"，\"B\"，\"C\"，\"D\"","\"A\"，\"B\"，\"D\"，\"D\"","\"A\"，\"C\"，\"C\"，\"D\"","\"A\"，\"C\"，\"D\"，\"D\""],"correctIndex":3,"explanation":"【結論】\n出力は \"A\"，\"C\"，\"D\"，\"D\" の順です。\n\n【考え方】\n優先度付き待ち行列は、取り出すときに「優先度の数字が小さいもの」を先に出します。同じ優先度なら先に入れた方(先入れ先出し)です。待ち行列の中身を「(優先度, 文字)」の並びで書き出して追います。\n\n【動く順番】\n待ち行列の中身を、追加した順で書きます。\n1. 追加 A(1), B(2), C(2), D(3) : {A1, B2, C2, D3}\n2. 取り出し : 最優先は A1 → A を除く。 {B2, C2, D3}\n3. 取り出し : 優先度 2 のうち先に入れた B2 → B を除く。 {C2, D3}\n4. 追加 D(3) : {C2, D3, D3}\n5. 追加 B(2) : {C2, D3, D3, B2}\n6. 取り出し : 優先度 2 は C2 と B2。先に入れた C2 を除く。 {D3, D3, B2}\n7. 取り出し : 優先度 2 の B2 を除く。 {D3, D3}\n8. 追加 C(2) : {D3, D3, C2}\n9. 追加 A(1) : {D3, D3, C2, A1}\n10. while で空になるまで取り出して出力 : A1 が先 → \"A\"、次に C2 → \"C\"、続いて D3 が 2 つ → \"D\"，\"D\"。\n出力は \"A\"，\"C\"，\"D\"，\"D\" です。\n\n【似た選択肢の正体】\n- \"A\"，\"B\"，\"C\"，\"D\" : 途中で取り出した要素(A, B, C など)を出力したと勘違いした形です。出力されるのは最後の while で取り出した 4 要素だけです。\n- \"A\"，\"B\"，\"D\"，\"D\" : 最後に追加した C(2) が残っていることを見落とし、B が残っていると誤った形です。B は手順 7 で取り出し済みです。\n- \"A\"，\"C\"，\"C\"，\"D\" : D が 2 つ残っていることを見落とした形です。\n\n【ポイント】\n優先度付き待ち行列は「追加順」ではなく「優先度順」に出てきます。途中の取り出しで何が消えたかを、待ち行列の中身を毎回書き直して確認します。"},{"title":"IPAサンプル問題 問9（2分木の中間順走査）","questionText":"次の記述中の 　 に入れる正しい答えを選べ。ここで、配列の要素番号は 1 から始まる。\n\n手続 order は、図の 2 分木の、引数で指定した節を根とする部分木をたどりながら、全ての節番号を出力する。大域の配列 tree が図の 2 分木を表している。配列 tree の要素は、対応する節の子の節番号を、左の子、右の子の順に格納した配列である。例えば、配列 tree の要素番号 1 の要素は、節番号 1 の子の節番号から成る配列であり、左の子の節番号 2、右の子の節番号 3 を配列{2，3}として格納する。\n手続 order を order(1)として呼び出すと、 　 の順に出力される。\n\n図 プログラムが扱う 2 分木(○の中の値は節番号。子の節が一つの場合は、左の子の節とする。)\n 節1 の子: 左 2、右 3\n 節2 の子: 左 4、右 5\n 節3 の子: 左 6、右 7\n 節4 の子: 左 8、右 9\n 節5 の子: 左 10、右 11\n 節6 の子: 左 12、右 13\n 節7 の子: 左 14(右の子なし)\n 節8〜14 : 子なし(8,9,10,11,12,13 は葉。14 も葉)\n\n〔プログラム〕\n大域: 整数型配列の配列: tree ← {{2, 3}, {4, 5}, {6, 7}, {8, 9},\n                  {10, 11}, {12, 13}, {14}, {}, {}, {},\n                  {}, {}, {}, {}} // {}は要素数0の配列\n\n○order(整数型: n)\n if (tree[n]の要素数 が 2 と等しい)\n   order(tree[n][1])\n   nを出力\n   order(tree[n][2])\n elseif (tree[n]の要素数 が 1 と等しい)\n   order(tree[n][1])\n   nを出力\n else\n   nを出力\n endif\n\n空欄に入れる正しい答えはどれか。","choices":["1，2，3，4，5，6，7，8，9，10，11，12，13，14","1，2，4，8，9，5，10，11，3，6，12，13，7，14","8，4，9，2，10，5，11，1，12，6，13，3，14，7","8，9，4，10，11，5，2，12，13，6，14，7，3，1"],"correctIndex":2,"explanation":"【結論】\n出力は 8，4，9，2，10，5，11，1，12，6，13，3，14，7 の順です。\n\n【考え方】\n手続 order は、子が 2 つあるとき「左の子の部分木 → 自分 → 右の子の部分木」の順に処理します。これは 2 分木の「中間順(通りがけ順)」の走査です。子が 1 つの場合は左の子を先に処理してから自分を出力し、子が無い(葉)ときは自分だけ出力します。\n\n【動く順番】\norder(1) から、「左を全部 → 自分 → 右を全部」で展開します。\n- 節 1 の左は節 2、右は節 3。\n- 節 2 の左は節 4(その左は 8、右は 9)。節 4 の部分木の出力は 8, 4, 9。\n- 続いて節 2 自身を出力 → 2。\n- 節 2 の右は節 5(左は 10、右は 11)。出力は 10, 5, 11。\n- ここまでで節 1 の左部分木の出力は 8, 4, 9, 2, 10, 5, 11。\n- 節 1 自身を出力 → 1。\n- 節 3 の左は節 6(左 12、右 13)。出力は 12, 6, 13。続いて節 3 自身 → 3。\n- 節 3 の右は節 7。節 7 は子が 14 の 1 つだけ(要素数 1)なので、左の子 14 を先に出力し、次に 7 を出力。出力は 14, 7。\n全体: 8，4，9，2，10，5，11，1，12，6，13，3，14，7。\n\n【似た選択肢の正体】\n- 1，2，3，... の昇順 : 節番号をそのまま並べただけで、プログラムの走査順とは無関係です。\n- 1，2，4，8，9，5，... : 自分を先に出力する「前順(行きがけ順)」の結果です。このプログラムは左の子の後で自分を出力します。\n- 8，9，4，10，11，5，2，... 1 : 子を先に全部出力してから自分を出力する「後順(帰りがけ順)」の結果です。根の 1 が最後に来る点が違います。\n\n【ポイント】\n2 分木の走査順は、自分を出力する位置で見分けます。左→自分→右が中間順、自分→左→右が前順、左→右→自分が後順です。子が 1 つの節は、左の子だけがある場合として扱われる点も確認しましょう。"},{"title":"IPAサンプル問題 問10（単方向リストの要素削除）","questionText":"次のプログラム中の 　 に入れる正しい答えを選べ。\n\n手続 delNode は、単方向リストから、引数 pos で指定された位置の要素を削除する手続である。引数 pos は、リストの要素数以下の正の整数とする。リストの先頭の位置を 1 とする。\nクラス ListElement は、単方向リストの要素を表す。クラス ListElement のメンバ変数の説明を表に示す。ListElement 型の変数はクラス ListElement のインスタンスの参照を格納するものとする。大域変数 listHead には、リストの先頭要素の参照があらかじめ格納されている。\n\n表 クラス ListElement のメンバ変数の説明\n メンバ変数 val  : 型 文字型 : 要素の値\n メンバ変数 next : 型 ListElement : 次の要素の参照。次の要素がないときの状態は未定義\n\n〔プログラム〕\n大域: ListElement: listHead  // リストの先頭要素が格納されている\n\n○delNode(整数型: pos) /* posは、リストの要素数以下の正の整数 */\n ListElement: prev\n 整数型: i\n if (pos が 1 と等しい)\n   listHead ← listHead.next\n else\n   prev ← listHead\n   /* posが2と等しいときは繰返し処理を実行しない */\n   for (i を 2 から pos － 1 まで 1 ずつ増やす)\n     prev ← prev.next\n   endfor\n   prev.next ← 　\n endif\n\n空欄に入れる正しい答えはどれか。","choices":["listHead","listHead.next","listHead.next.next","prev","prev.next","prev.next.next"],"correctIndex":5,"explanation":"【結論】\nprev.next.next です。\n\n【考え方】\n単方向リストから要素を削除するには、「削除したい要素の 1 つ前の要素」の next を、「削除したい要素の次の要素」に付け替えます。for 文を終えた時点で、prev は位置 pos － 1 の要素(削除する要素の 1 つ前)を指しています。したがって、prev.next が削除対象、prev.next.next がその次の要素です。prev.next ← prev.next.next とすれば、削除対象をリストから外せます。\n\n【動く順番】\nリストが a → b → c → d → e(位置 1 〜 5)で、pos=3(c を削除)の場合。\n1. pos は 1 でないので else へ。prev ← listHead(a を指す)。\n2. for は i=2 から pos－1=2 まで。i=2 の 1 回だけ実行され、prev ← prev.next で prev は b を指す。\n3. prev.next ← prev.next.next を実行。prev.next は c、その next は d なので、b の next が d になる。\n4. リストは a → b → d → e となり、c が削除された。\npos=2 のときは for が実行されず、prev は a のまま。a の next を c にして、b を削除できます。\n\n【似た選択肢の正体】\n- prev.next : 自分自身への代入で何も変わらず、削除されません。\n- prev : 要素 prev 自身の next に prev を入れるので、自分自身を指す輪(循環)ができ、以降の要素に到達できなくなります。\n- listHead.next や listHead.next.next : 先頭付近の要素を指す式で、pos が大きいときに正しい付け替えになりません。例えば pos=3 のとき b の next が b になるなど、誤った構造になります。\n\n【ポイント】\n単方向リストの削除は「1 つ前の要素の next を、削除対象の次の要素に付け替える」だけです。先頭の削除(pos=1)だけは前の要素が無いので、listHead を更新する特別扱いになっています。"},{"title":"IPAサンプル問題 問11（binSortの呼出し）","questionText":"配列の要素番号は 1 から始まる。\n\n関数 binSort を binSort(　 　) として呼び出すと、戻り値の配列には未定義の要素は含まれておらず、値は昇順に並んでいる。\n\n〔プログラム〕\n○整数型の配列: binSort(整数型の配列: data)\n 整数型: n ← dataの要素数\n 整数型の配列: bins ← {n個の未定義の値}\n 整数型: i\n\n for (i を 1 から n まで 1 ずつ増やす)\n   bins[data[i]] ← data[i]\n endfor\n\n return bins\n\n空欄に入れる正しい答えはどれか。","choices":["{2, 6, 3, 1, 4, 5}","{3, 1, 4, 4, 5, 2}","{4, 2, 1, 5, 6, 2}","{5, 3, 4, 3, 2, 6}"],"correctIndex":0,"explanation":"【結論】\n引数に {2, 6, 3, 1, 4, 5} を渡したときだけ、未定義の要素が残らず昇順の配列が返ります。\n\n【考え方】\nこのプログラムは、値そのものを「置き場所の番号」として使う整列(ビンソート)です。data の各値 v を bins[v] に入れます。bins の要素数は n 個なので、置き場所の番号は 1〜n の範囲でなければなりません。さらに、全ての場所が埋まるには、1〜n の整数がちょうど一つずつ現れる(重複も欠けもない)必要があります。この条件を満たすと、bins[1]=1、bins[2]=2、… となり昇順になります。\n\n【動く順番】\n要素数 n=6 なので、bins の場所は 1〜6 です。\n{2, 6, 3, 1, 4, 5} の場合:\n1. bins[2]←2  2. bins[6]←6  3. bins[3]←3  4. bins[1]←1  5. bins[4]←4  6. bins[5]←5\n結果は bins = {1, 2, 3, 4, 5, 6} となり、未定義なし・昇順です。\n\n【似た選択肢の正体】\n- {3, 1, 4, 4, 5, 2}: 4 が重複し、6 が現れません。bins[6] が未定義のまま残ります。\n- {4, 2, 1, 5, 6, 2}: 2 が重複し、3 が現れません。bins[3] が未定義のまま残ります。\n- {5, 3, 4, 3, 2, 6}: 3 が重複し、1 が現れません。bins[1] が未定義のまま残ります。\n\n【ポイント】\n「値を添字にする」整列は、値が 1〜n の並べ替えのとき(重複なし)にだけ成り立ちます。重複する値があると、その分だけどこかの場所が空いてしまいます。"},{"title":"IPAサンプル問題 問12（simRatioの条件式）","questionText":"配列の要素番号は 1 から始まる。\n\n関数 simRatio は、引数として与えられた要素数 1 以上の二つの文字型の配列 s1 と s2 を比較し、要素数が等しい場合は、配列の並びがどの程度似ているかの指標として、（要素番号が同じ要素の文字同士が一致する要素の組みの個数 ÷ s1の要素数）を実数型で返す。例えば、配列の全ての要素が一致する場合の戻り値は 1、いずれの要素も一致しない場合の戻り値は 0 である。\nなお、二つの配列の要素数が等しくない場合は、－1 を返す。\n関数 simRatio に与える s1、s2 及び戻り値の例を表に示す。プログラムでは、配列の領域外を参照してはならないものとする。\n\n表 関数 simRatio に与える s1、s2 及び戻り値の例\ns1 | s2 | 戻り値\n{\"a\", \"p\", \"p\", \"l\", \"e\"} | {\"a\", \"p\", \"p\", \"l\", \"e\"} | 1\n{\"a\", \"p\", \"p\", \"l\", \"e\"} | {\"a\", \"p\", \"r\", \"i\", \"l\"} | 0.4\n{\"a\", \"p\", \"p\", \"l\", \"e\"} | {\"m\", \"e\", \"l\", \"o\", \"n\"} | 0\n{\"a\", \"p\", \"p\", \"l\", \"e\"} | {\"p\", \"e\", \"n\"} | －1\n\n〔プログラム〕\n○実数型: simRatio(文字型の配列: s1, 文字型の配列: s2)\n 整数型: i, cnt ← 0\n if (s1の要素数 ≠ s2の要素数)\n   return －1\n endif\n for (i を 1 から s1の要素数 まで 1 ずつ増やす)\n   if (　 a 　)\n     cnt ← cnt ＋ 1\n   endif\n endfor\n return cnt ÷ s1の要素数  /* 実数として計算する */\n\n空欄 a に入れる正しい答えはどれか。","choices":["s1[i] ≠ s2[cnt]","s1[i] ≠ s2[i]","s1[i] ＝ s2[cnt]","s1[i] ＝ s2[i]"],"correctIndex":3,"explanation":"【結論】\n空欄には「s1[i] ＝ s2[i]」が入ります(同じ要素番号の文字が等しいとき cnt を増やす)。\n\n【考え方】\ncnt は「同じ要素番号で文字が一致した組の個数」を数える変数です。ループ変数 i は 1 から要素数まで進み、i 番目同士を比べるので、条件は s1[i] と s2[i] が等しいかどうかです。最後に cnt ÷ 要素数 を返すので、全部一致なら 1、一つも一致しなければ 0 になります。\n\n【動く順番】\n表の2行目 s1={a,p,p,l,e}、s2={a,p,r,i,l} で追います(cnt=0 から開始)。\n1. i=1: a と a は一致 → cnt=1\n2. i=2: p と p は一致 → cnt=2\n3. i=3: p と r は不一致 → cnt=2\n4. i=4: l と i は不一致 → cnt=2\n5. i=5: e と l は不一致 → cnt=2\n戻り値は 2÷5 = 0.4 となり、表と一致します。\n\n【似た選択肢の正体】\n- s1[i] ≠ s2[i]: 一致ではなく不一致を数えてしまいます。2行目では 3÷5=0.6 になり、表と合いません。\n- s1[i] ＝ s2[cnt]: s2 側の添字を cnt にしており、i 番目同士の比較になっていません。さらに cnt が 0 のとき s2[0] という領域外参照になってしまいます。\n- s1[i] ≠ s2[cnt]: 上の二つの誤りを両方含みます。\n\n【ポイント】\nカウンタ変数(cnt)は「数える量」であって、配列の添字は走査用の変数(i)で表します。両者を混同しないことが大切です。"},{"title":"IPAサンプル問題 問13（二分探索の不具合）","questionText":"配列の要素番号は 1 から始まる。\n\n関数 search は、引数 data で指定された配列に、引数 target で指定された値が含まれていればその要素番号を返し、含まれていなければ －1 を返す。data は昇順に整列されており、値に重複はない。\n関数 search には不具合がある。例えば、data の　 　場合は、無限ループになる。\n\n〔プログラム〕\n○整数型: search(整数型の配列: data, 整数型: target)\n 整数型: low, high, middle\n\n low ← 1\n high ← dataの要素数\n\n while (low ≦ high)\n   middle ← (low ＋ high) ÷ 2 の商\n   if (data[middle] ＜ target)\n     low ← middle\n   elseif (data[middle] ＞ target)\n     high ← middle\n   else\n     return middle\n   endif\n endwhile\n\n return －1\n\n空欄に入れる正しい答えはどれか。","choices":["要素数が 1 で、target がその要素の値と等しい","要素数が 2 で、target が data の先頭要素の値と等しい","要素数が 2 で、target が data の末尾要素の値と等しい","要素に－1 が含まれている"],"correctIndex":2,"explanation":"【結論】\n要素数が 2 で、探す値が末尾要素と等しい場合に無限ループになります。\n\n【考え方】\n正しい二分探索では、中央の値が小さければ low ← middle＋1、大きければ high ← middle－1 のように、調べ済みの middle を範囲から除きます。このプログラムは low ← middle、high ← middle としており、範囲が縮まらないことがあります。範囲が縮まらないと、while の条件 low ≦ high が真のまま繰り返されます。\n\n【動く順番】\ndata={10, 20}、target=20(末尾要素)の場合:\n1. low=1、high=2。middle=(1+2)÷2 の商=1。\n2. data[1]=10 は target=20 より小さいので low←middle=1。low も high も変わらず 1,2 のまま。\n3. 再び middle=1。2 と同じ処理を永久に繰り返します(無限ループ)。\n\n比較として、先頭要素を探す場合(target=10)は、1回目で data[1]=10 が一致し、1 を返して終わります。\n\n【似た選択肢の正体】\n- 要素数が 1 で、target が要素と等しい: low=1、high=1、middle=1 で、すぐ一致して 1 を返します。\n- 要素数が 2 で、target が先頭要素と等しい: 上のとおり 1 回目の middle=1 で一致して終了します。\n- 要素に－1 が含まれている: －1 は「見つからない」を表す戻り値ですが、配列の値に含まれていてもループの動きには影響しません。たとえば {-1, 3} で -1 を探すと 1 回で見つかります。\n\n【ポイント】\n二分探索では、比較した middle を次の範囲に残さない(＋1、－1 する)のが基本です。範囲が縮まらない更新は無限ループの典型的な原因です。"},{"title":"IPAサンプル問題 問14（五数要約）","questionText":"配列の要素番号は 1 から始まる。\n\n要素数が 1 以上で、昇順に整列済みの配列を基に、配列を特徴づける五つの値を返すプログラムである。\n関数 summarize を summarize({0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1})として呼び出すと、戻り値は　 　である。\n\n〔プログラム〕\n○実数型: findRank(実数型の配列: sortedData, 実数型: p)\n 整数型: i\n i ← (p × (sortedDataの要素数 － 1)) の小数点以下を切り上げた値\n return sortedData[i ＋ 1]\n\n○実数型の配列: summarize(実数型の配列: sortedData)\n 実数型の配列: rankData ← {} /* 要素数0の配列 */\n 実数型の配列: p ← {0, 0.25, 0.5, 0.75, 1}\n 整数型: i\n for (i を 1 から pの要素数 まで 1 ずつ増やす)\n   rankDataの末尾 に findRank(sortedData, p[i])の戻り値 を追加する\n endfor\n return rankData\n\n空欄に入れる正しい答えはどれか。","choices":["{0.1, 0.3, 0.5, 0.7, 1}","{0.1, 0.3, 0.5, 0.8, 1}","{0.1, 0.3, 0.6, 0.7, 1}","{0.1, 0.3, 0.6, 0.8, 1}","{0.1, 0.4, 0.5, 0.7, 1}","{0.1, 0.4, 0.5, 0.8, 1}","{0.1, 0.4, 0.6, 0.7, 1}","{0.1, 0.4, 0.6, 0.8, 1}"],"correctIndex":7,"explanation":"【結論】\n戻り値は {0.1, 0.4, 0.6, 0.8, 1} です。\n\n【考え方】\nfindRank は、割合 p に対応する順位の要素を取り出します。要素数は 10 なので「要素数－1」は 9 です。添字 i は p×9 の小数点以下を切り上げた値で、返すのは sortedData[i＋1] です。この配列は sortedData[k] = k÷10 の関係にあります(k=10 のときは 1)。切り上げを忘れず、要素番号が 1 から始まる点にも注意します。\n\n【動く順番】\np の値ごとに計算します。\n1. p=0: 0×9=0 → 切り上げて i=0 → sortedData[1]=0.1\n2. p=0.25: 0.25×9=2.25 → 切り上げて i=3 → sortedData[4]=0.4\n3. p=0.5: 0.5×9=4.5 → 切り上げて i=5 → sortedData[6]=0.6\n4. p=0.75: 0.75×9=6.75 → 切り上げて i=7 → sortedData[8]=0.8\n5. p=1: 1×9=9 → i=9 → sortedData[10]=1\nこれらを順に末尾へ追加するので {0.1, 0.4, 0.6, 0.8, 1} になります。\n\n【似た選択肢の正体】\n- {0.1, 0.3, 0.5, 0.7, 1}: 小数点以下を切り捨てた(2.25→2、4.5→4、6.75→6)うえで要素番号を取った場合の値です。問題は切り上げです。\n- {0.1, 0.3, 0.6, 0.8, 1} など 0.3 や 0.7 を含むもの: 一部の p だけ切り捨てたか、＋1 を忘れた場合に現れます。\n- {0.1, 0.4, 0.5, 0.8, 1}: 4.5 の切り上げを 4 と誤った場合の値です。\n\n【ポイント】\n「切り上げ」と「要素番号は 1 始まり(＋1)」の2点を、p の値ごとに一つずつ確かめます。2.25、4.5、6.75 のように端数が出る値で差が出ます。"},{"title":"IPAサンプル問題 問15（三目並べの評価値）","questionText":"三目並べにおいて自分が勝利する可能性が最も高い手を決定する。次の手順で、ゲームの状態遷移を木構造として表現し、根以外の各節の評価値を求める。その結果、根の子の中で最も評価値が高い手を、最も勝利する可能性が高い手とする。自分が選択した手を○で表し、相手が選択した手を×で表す。\n\n〔手順〕\n(1) 現在の盤面の状態を根とし、勝敗がつくか、引き分けとなるまでの考えられる全ての手を木構造で表現する。\n(2) 葉の状態を次のように評価する。\n ① 自分が勝ちの場合は 10\n ② 自分が負けの場合は－10\n ③ 引き分けの場合は 0\n(3) 葉以外の節の評価値は、その節の全ての子の評価値を基に決定する。\n ① 自分の手番の節である場合、子の評価値で最大の評価値を節の評価値とする。\n ② 相手の手番の節である場合、子の評価値で最小の評価値を節の評価値とする。\n\nゲームが図の最上部にある根の状態のとき、自分が選択できる手は三つある。そのうち A が指す子の評価値は　 a 　であり、B が指す子の評価値は　 b 　である。\n\n図 三目並べの状態遷移(盤面は3行3列。上から行1、行2、行3。空欄は「・」)\n\n[根の状態]（自分の手番）\n ×○×\n ×○○\n ・・・\n 自分が選べる手は三つ: 行3の左端(A)、行3の中央、行3の右端(B)\n\n(1) A: 行3の左端に○を置いた盤面（相手の手番）\n ×○×\n ×○○\n ○・・\n  ├ 相手が行3の中央に×: 盤面「○×・」（自分の手番）→ 自分が行3右端に○ → 引き分け 評価値 0\n  └ 相手が行3の右端に×: 盤面「○・×」（自分の手番）→ 自分が行3中央に○ → 勝ち（中央の列が○） 評価値 10\n\n(2) 行3の中央に○を置いた盤面: 中央の列が○で揃い 勝ち 評価値 10\n\n(3) B: 行3の右端に○を置いた盤面（相手の手番）\n ×○×\n ×○○\n ・・○\n  ├ 相手が行3の左端に×: 左の列が×で揃い 負け 評価値 －10\n  └ 相手が行3の中央に×: 盤面「・×○」（自分の手番）→ 自分が行3左端に○ → 引き分け 評価値 0\n\nａ, ｂ に入れる正しい答えの組合せはどれか。","choices":["a: 0 ／ b: －10","a: 0 ／ b: 0","a: 10 ／ b: －10","a: 10 ／ b: 0"],"correctIndex":0,"explanation":"【結論】\na は 0、b は －10 です。\n\n【考え方】\n評価値は、葉(勝敗や引き分けが決まった局面)から根に向かって決めていきます。自分の手番の節は子の最大値(自分に最も有利な手を選ぶ)、相手の手番の節は子の最小値(相手は自分に最も不利な手を選ぶ)を取ります。A と B は、○を置いた直後なので相手の手番の節です。したがって子の評価値の最小値になります。\n\n【動く順番】\nA について:\n1. 左の子(相手が中央に×を置く)は自分の手番で、残りは右端だけ。置くと引き分けなので評価値は 0。\n2. 右の子(相手が右端に×を置く)は自分の手番で、中央に置けば勝ち。評価値は 10。\n3. A は相手の手番なので、min(0, 10) = 0。\n\nB について:\n1. 左の子(相手が左端に×を置く)は、左の列が×で揃い、自分の負け。評価値は －10。\n2. 右の子(相手が中央に×を置く)は、自分が左端に置いて引き分け。評価値は 0。\n3. B は相手の手番なので、min(－10, 0) = －10。\n\n【似た選択肢の正体】\n- a が 10 の組合せ: 子の最大値を取ってしまった誤りです。相手は自分に不利な手を選ぶので、最小値を取ります。\n- b が 0 の組合せ: 相手が負けを選ぶ(自分に最も不利な －10 を選ぶ)ことを見落とした誤りです。\n\n【ポイント】\nどちらの手番の節かで最大・最小が入れ替わります(ミニマックス法)。「自分の手番は最大、相手の手番は最小」と覚え、葉から順に値を決めます。"},{"title":"IPAサンプル問題 問16（UTF-8への変換）","questionText":"二つの　 a 　には、同じ答えが入る。ここで、配列の要素番号は 1 から始まる。\n\nUnicode の符号位置を、UTF-8 の符号に変換するプログラムである。本問で数値の後ろに“(16)”と記載した場合は、その数値が 16 進数であることを表す。\nUnicode の各文字には、符号位置と呼ばれる整数値が与えられている。UTF-8 は、Unicode の文字を符号化する方式の一つであり、符号位置が 800(16) 以上 FFFF(16) 以下の文字は、次のように 3 バイトの値に符号化する。\n3 バイトの長さのビットパターンを 1110xxxx 10xxxxxx 10xxxxxx とする。ビットパターンの下線の付いた“x”の箇所に、符号位置を 2 進数で表した値を右詰めで格納し、余った“x”の箇所に、0 を格納する。この 3 バイトの値が UTF-8 の符号である。\n例えば、ひらがなの“あ”の符号位置である 3042(16) を 2 進数で表すと 11000001000010 である。これを、上に示したビットパターンの“x”の箇所に右詰めで格納すると、1110xx11 10000001 10000010 となる。余った二つの“x”の箇所に 0 を格納すると、“あ”の UTF-8 の符号 11100011 10000001 10000010 が得られる。\n関数 encode は、引数で渡された Unicode の符号位置を UTF-8 の符号に変換し、先頭から順に 1 バイトずつ要素に格納した整数型の配列を返す。encode には、引数として、800(16) 以上 FFFF(16) 以下の整数値だけが渡されるものとする。\n\n〔プログラム〕\n○整数型の配列: encode(整数型: codePoint)\n /* utf8Bytesの初期値は、ビットパターンの“x”を全て0に置き換え、\n    8桁ごとに区切って、それぞれを2進数とみなしたときの値 */\n 整数型の配列: utf8Bytes ← {224, 128, 128}\n 整数型: cp ← codePoint\n 整数型: i\n for (i を utf8Bytesの要素数 から 1 まで 1 ずつ減らす)\n   utf8Bytes[i] ← utf8Bytes[i] ＋ (cp ÷ 　 a 　 の余り)\n   cp ← cp ÷ 　 a 　 の商\n endfor\n return utf8Bytes\n\n空欄 a に入れる正しい答えはどれか。","choices":["((4 － i) × 2)","(2 の (4 － i)乗)","(2 の i 乗)","(i × 2)","2","6","16","64","256"],"correctIndex":7,"explanation":"【結論】\n空欄には 64 が入ります。\n\n【考え方】\n3 バイトのビットパターンは 1110xxxx 10xxxxxx 10xxxxxx で、2 バイト目と 3 バイト目には符号位置のビットを 6 ビットずつ入れます(最初のバイトは 4 ビット)。符号位置の下位 6 ビットを取り出すのは「64(=2の6乗)で割った余り」、残りを下位から詰め直すのは「64 で割った商」です。プログラムは i を 3 → 1 と減らし、末尾のバイトから順に下位ビットを加えていきます。各バイトの上位ビット(224 や 128)は初期値に入っているので、そこへ加算するだけで済みます。1 バイト目は 4 ビット分しかないので余りが 16 未満になりますが、符号位置は FFFF(16) 以下なので、64 で割って問題ありません。\n\n【動く順番】\ncodePoint=3042(16)=12354 で追います。初期値 {224, 128, 128}。\n1. i=3: 12354÷64 の余りは 2 → utf8Bytes[3]=128+2=130。cp=12354÷64 の商=193。\n2. i=2: 193÷64 の余りは 1 → utf8Bytes[2]=128+1=129。cp=193÷64 の商=3。\n3. i=1: 3÷64 の余りは 3 → utf8Bytes[1]=224+3=227。cp=0。\n結果は {227, 129, 130} で、2進数では 11100011 10000001 10000010 となり、問題文の“あ”の符号と一致します。\n\n【似た選択肢の正体】\n- 16: 16 で割ると 4 ビットずつしか取り出せません。12354 では 1 バイト目の計算結果が 130、2 バイト目が 128+4=132 となり、必要な 129 になりません。\n- 256: 8 ビットずつ取り出す値です。12354 では末尾が 128+66=194 になり、必要な 130 になりません。UTF-8 の後続バイトは先頭 2 ビットが固定なので、取れるのは下位 6 ビットまでです。\n- 6: 「6 ビット」という個数を、割る数と取り違えた誤りです。割る数は 2 の 6 乗である 64 です。\n- i を使った式: 割る数はループのどの回でも同じ(6 ビットずつ)で、i によって変わりません。\n\n【ポイント】\n「2 の n 乗で割った余り」は下位 n ビットを取り出す操作、「商」は n ビット右へ詰める操作です。UTF-8 の後続バイトは 6 ビットずつなので 64 を使います。"},{"title":"IPAサンプル問題 問17（脆弱性対策の責任分担）","questionText":"製造業の A 社では、EC サイト（以下、A 社の EC サイトを A サイトという）を使用し、個人向けの製品販売を行っている。A サイトは、A 社の製品やサービスが検索可能で、ログイン機能を有しており、あらかじめ A サイトに利用登録した個人（以下、会員という）の氏名やメールアドレスといった情報（以下、会員情報という）を管理している。A サイトは、B 社の PaaS で稼働しており、PaaS 上の DBMS とアプリケーションサーバを利用している。\nA 社は、A サイトの開発、運用を C 社に委託している。A 社と C 社との間の委託契約では、Web アプリケーションプログラムの脆弱性対策は、C 社が実施するとしている。\n\n最近、A 社の同業他社が運営している Web サイトで脆弱性が悪用され、個人情報が漏えいするという事件が発生した。そこで A 社は、セキュリティ診断サービスを行っている D 社に、A サイトの脆弱性診断を依頼した。脆弱性診断の結果、対策が必要なセキュリティ上の脆弱性が複数指摘された。図 1 に D 社からの指摘事項を示す。\n\n項番 1: A サイトで利用しているアプリケーションサーバの OS に既知の脆弱性があり、脆弱性を悪用した攻撃を受けるおそれがある。\n項番 2: A サイトにクロスサイトスクリプティングの脆弱性があり、会員情報を不正に取得されるおそれがある。\n項番 3: A サイトで利用している DBMS に既知の脆弱性があり、脆弱性を悪用した攻撃を受けるおそれがある。\n図1 D 社からの指摘事項\n\n図 1 中の各項番それぞれに対処する組織の適切な組合せはどれか。","choices":["項番1: A社 ／ 項番2: A社 ／ 項番3: A社","項番1: A社 ／ 項番2: A社 ／ 項番3: C社","項番1: A社 ／ 項番2: B社 ／ 項番3: B社","項番1: B社 ／ 項番2: B社 ／ 項番3: B社","項番1: B社 ／ 項番2: B社 ／ 項番3: C社","項番1: B社 ／ 項番2: C社 ／ 項番3: B社","項番1: B社 ／ 項番2: C社 ／ 項番3: C社","項番1: C社 ／ 項番2: B社 ／ 項番3: B社","項番1: C社 ／ 項番2: B社 ／ 項番3: C社","項番1: C社 ／ 項番2: C社 ／ 項番3: B社"],"correctIndex":5,"explanation":"【結論】\n項番 1 は B 社、項番 2 は C 社、項番 3 は B 社が対処します。\n\n【考え方】\n誰が対処するかは、「その部分を誰が提供・管理しているか」で決まります。A サイトは B 社の PaaS 上で動いています。PaaS では、OS、ミドルウェア、DBMS、アプリケーションサーバといった基盤は PaaS の提供者(B 社)が管理し、利用者側はその上で動くアプリケーションだけを管理します。また、問題文より Web アプリケーションの脆弱性対策は、委託契約で C 社が担当と決まっています。A 社は発注者であり、自社で個々の脆弱性を直す立場ではありません。\n\n【動く順番】\n1. 項番 1: アプリケーションサーバの OS の脆弱性。PaaS の基盤部分なので B 社。\n2. 項番 2: クロスサイトスクリプティングは Web アプリケーション自体の脆弱性。契約で C 社の担当。\n3. 項番 3: DBMS の脆弱性。PaaS 上の DBMS を利用しているので、基盤を提供する B 社。\n以上から B 社、C 社、B 社の組合せになります。\n\n【似た選択肢の正体】\n- 項番 2 を B 社とする組合せ: B 社は PaaS の基盤を管理するだけで、利用者のアプリケーションの中身までは責任を持ちません。\n- 項番 1 や 3 を C 社とする組合せ: C 社が管理するのはアプリケーションで、PaaS の OS や DBMS は管理対象ではありません。\n- A 社を含む組合せ: A 社は委託元で、運用や対策は委託契約に従い C 社や B 社が行います。\n\n【ポイント】\nクラウドでは、利用形態(IaaS、PaaS、SaaS)ごとに利用者と提供者の責任範囲が異なります(責任共有モデル)。PaaS では OS・DBMS は提供者、アプリケーションは利用者側(ここでは委託先)の責任です。"},{"title":"IPAサンプル問題 問18（BYODとVPNのリスク）","questionText":"A 社は IT 開発を行っている従業員 1,000 名の企業である。総務部 50 名、営業部 50 名で、ほかは開発部に所属している。開発部員の 9 割は客先に常駐している。現在、A 社における PC の利用状況は図 1 のとおりである。\n\n1 A 社の PC\n・総務部員、営業部員及び A 社オフィスに勤務する開発部員には、会社が用意した PC（以下、A 社 PC という）を一人 1 台ずつ貸与している。\n・客先常駐開発部員には、A 社 PC を貸与していないが、代わりに客先常駐開発部員が A 社オフィスに出社したときに利用するための共用 PC を用意している。\n2 客先常駐開発部員の業務システム利用\n・客先常駐開発部員が休暇申請、経費精算などで業務システムを利用するためには共用 PC を使う必要がある。\n3 A 社の VPN 利用\n・A 社には、VPN サーバが設置されており、営業部員が出張時に A 社 PC からインターネット経由で社内ネットワークに VPN 接続し、業務システムを利用できるようになっている。規則で、VPN 接続には A 社 PC を利用すると定められている。\n図1 A 社における PC の利用状況\n\nA 社では、客先常駐開発部員が業務システムを使うためだけに A 社オフィスに出社するのは非効率的であると考え、客先常駐開発部員に対して個人所有 PC の業務利用（BYOD）と VPN 接続の許可を検討することにした。\n\n客先常駐開発部員に、個人所有 PC からの VPN 接続を許可した場合に、増加する又は新たに生じると考えられるリスクを二つ挙げた組合せは、次のうちどれか。\n(一) VPN 接続が増加し、可用性が損なわれるリスク\n(二) 客先常駐開発部員が A 社 PC を紛失するリスク\n(三) 客先常駐開発部員がフィッシングメールの URL をクリックして個人所有 PC がマルウェアに感染するリスク\n(四) 総務部員が個人所有 PC を VPN 接続するリスク\n(五) マルウェアに感染した個人所有 PC が社内ネットワークに VPN 接続され、マルウェアが社内ネットワークに拡散するリスク\n\n解答群のうち、最も適切なものを選べ。","choices":["(一)，(二)","(一)，(三)","(一)，(四)","(一)，(五)","(二)，(三)","(二)，(四)","(二)，(五)","(三)，(四)","(三)，(五)","(四)，(五)"],"correctIndex":3,"explanation":"【結論】\n(一)と(五)の組合せです。\n\n【考え方】\n問われているのは、「個人所有 PC からの VPN 接続を客先常駐開発部員に許可した」ことで、増える、または新しく生じるリスクです。許可前から存在するリスクや、許可の対象と関係のないリスクは含めません。\n\n【動く順番】\n各項目を一つずつ判定します。\n1. (一) 現在 VPN を使うのは営業部員だけです。約 900 人の客先常駐開発部員が使うようになると接続数が大きく増え、VPN サーバに負荷が集中して使えなくなるおそれがあります。これは許可によって増えるリスクです。\n2. (二) 客先常駐開発部員には A 社 PC を貸与していません。紛失する A 社 PC が存在しないので該当しません。\n3. (三) 個人所有 PC は、VPN 接続の許可とは関係なく、すでに個人でフィッシングメールを受け取る可能性があります。VPN 許可によって新たに生じるリスクではありません。\n4. (四) 許可の対象は客先常駐開発部員で、総務部員は含まれません。\n5. (五) 個人所有 PC は会社の管理が及ばず、感染していても気づきにくい状態です。その PC が VPN で社内ネットワークにつながると、マルウェアが社内に入り込んで広がるおそれがあります。これは許可によって新たに生じるリスクです。\n\n【似た選択肢の正体】\n- (三)を含む組合せ: 感染そのものは個人所有 PC の使い方の問題で、VPN 許可の前から存在します。VPN 許可で新たに生じるのは、感染した PC が社内につながる点((五))です。\n- (二)を含む組合せ: 貸与していない PC は紛失しようがありません。\n- (四)を含む組合せ: 許可の対象でない総務部員を想定している点が誤りです。\n\n【ポイント】\nリスクを問う問題では、「前提となる条件(誰に、何を許可するか)」から見て、その変更で本当に増えるか、新たに生じるかを確認します。"},{"title":"IPAサンプル問題 問19（操作権限の付与）","questionText":"A 社は従業員 200 名の通信販売業者である。一般消費者向けに生活雑貨、ギフト商品などの販売を手掛けている。取扱商品の一つである商品 Z は、Z 販売課が担当している。\n\n〔Z 販売課の業務〕\n現在、Z 販売課の要員は、商品 Z についての受注管理業務及び問合せ対応業務を行っている。商品 Z についての受注管理業務の手順を図 1 に示す。\n\n商品 Z の顧客からの注文は電子メールで届く。\n(1) 入力\n 販売担当者は、届いた注文（変更、キャンセルを含む）の内容を受注管理システム 1）（以下、J システムという）に入力し、販売責任者 2）に承認を依頼する。\n(2) 承認\n 販売責任者は、注文の内容と J システムへの入力結果を突き合わせて確認し、問題がなければ承認する。問題があれば差し戻す。\n注 1） A 社情報システム部が運用している。利用者は、販売責任者、販売担当者などである。\n注 2） Z 販売課の課長 1 名だけである。\n図1 受注管理業務の手順\n\n〔J システムの操作権限〕\nZ 販売課では、J システムについて、次の利用方針を定めている。\n［方針 1］ある利用者が入力した情報は、別の利用者が承認する。\n［方針 2］販売責任者は、Z 販売課の全業務の情報を閲覧できる。\n\nJ システムでは、業務上必要な操作権限を利用者に与える機能が実装されている。\nこの度、商品 Z の受注管理業務が受注増によって増えていることから、B 社に一部を委託することにした（以下、商品 Z の受注管理業務の入力作業を行う B 社従業員を商品 Z の B 社販売担当者といい、商品 Z の B 社販売担当者の入力結果を閲覧して、不備があれば A 社に口頭で差戻しを依頼する B 社従業員を商品 Z の B 社販売責任者という）。\n\n委託に当たって、Z 販売課は情報システム部に J システムに関する次の要求事項を伝えた。\n［要求 1］B 社が入力した場合は、A 社が承認する。\n［要求 2］A 社の販売担当者が入力した場合は、現状どおりに A 社の販売責任者が承認する。\n\n上記を踏まえ、情報システム部は今後の各利用者に付与される操作権限を表 1 にまとめ、Z 販売課の情報セキュリティリーダーである C さんに確認をしてもらった。\n\n表1 操作権限案（○は、操作権限が付与されることを示す）\n利用者 | 閲覧 | 入力 | 承認\n（省略） | ○ | （空欄） | ○\nZ 販売課の販売担当者 | （省略） | （省略） | （省略）\na1 | ○ | （空欄） | （空欄）\na2 | ○ | ○ | （空欄）\n\n表 1 中の a1、a2 に入れる字句の適切な組合せはどれか。","choices":["a1: Z 販売課の販売責任者 ／ a2: 商品 Z の B 社販売責任者","a1: Z 販売課の販売責任者 ／ a2: 商品 Z の B 社販売担当者","a1: 商品 Z の B 社販売責任者 ／ a2: Z 販売課の販売責任者","a1: 商品 Z の B 社販売責任者 ／ a2: 商品 Z の B 社販売担当者","a1: 商品 Z の B 社販売担当者 ／ a2: 商品 Z の B 社販売責任者"],"correctIndex":3,"explanation":"【結論】\na1 は商品 Z の B 社販売責任者、a2 は商品 Z の B 社販売担当者です。\n\n【考え方】\n操作権限は、業務上必要な最小限だけを与えます(最小権限の原則)。表の各行の権限は、閲覧だけの者(a1)と、閲覧と入力ができる者(a2)です。承認は付与されていません。誰が何をするのかを、問題文の記述から対応させます。\n\n【動く順番】\n1. 商品 Z の B 社販売担当者の仕事は、受注管理業務の入力作業です。入力するには入力結果の確認も要るので、閲覧と入力が必要で、承認は不要です(要求 1 より、B 社が入力した場合の承認は A 社が行う)。これは a2 の行(閲覧と入力)に当たります。\n2. 商品 Z の B 社販売責任者の仕事は、B 社販売担当者の入力結果を閲覧し、不備があれば A 社に口頭で差戻しを依頼することです。閲覧だけで足り、入力も承認もしません。これは a1 の行(閲覧のみ)に当たります。\n3. 表の最上段(閲覧と承認が○)は、Z 販売課の販売責任者の権限です。承認は A 社が行うので、B 社には承認権限を与えません。\n\n【似た選択肢の正体】\n- a1 を Z 販売課の販売責任者とする組合せ: Z 販売課の販売責任者には、閲覧と承認がすでに表の別の行にあります。閲覧だけの権限は与えられません。\n- a2 を商品 Z の B 社販売責任者とする組合せ: B 社販売責任者の役割は確認と差戻しの依頼だけで、入力権限は不要です。入力権限を与えると職務が分離できなくなります。\n- a1 と a2 を入れ替えた組合せ: 入力する者(担当者)に閲覧のみ、確認する者(責任者)に入力権限を与えることになり、役割と権限が合いません。\n\n【ポイント】\n権限は、業務上必要な最小限にします。入力する人、確認する人、承認する人を分け、それぞれの役割に必要な権限だけを付与するのが基本です。"},{"title":"IPAサンプル問題 問20（FW運用の職務分離）","questionText":"A 社は栄養補助食品を扱う従業員 500 名の企業である。A 社のサーバ及びファイアウォール（以下、FW という）を含む情報システムの運用は情報システム部が担当している。\nある日、内部監査部の監査があり、FW の運用状況について情報システム部の B 部長が図 1 のとおり説明したところ、表 1 に示す指摘を受けた。\n\n・FW を含め、情報システムの運用は、情報システム部の運用チームに所属する 6 名の運用担当者が担当している。\n・FW の運用には、FW ルールの編集、操作ログの確認、並びに編集後の FW ルールの確認及び操作の承認（以下、編集後の FW ルールの確認及び操作の承認を操作承認という）の三つがある。\n・FW ルールの編集は事前に作成された操作指示書に従って行う。\n・FW の機能には、FW ルールの編集、操作ログの確認、及び操作承認の三つがある。\n・FW ルールの変更には、FW ルールの編集と操作承認の両方が必要である。操作承認の前に操作ログの確認を行う。\n・FW の利用者 ID は各運用担当者に個別に発行されており、利用者 ID の共用はしていない。\n・FW では、機能を利用する権限を運用担当者の利用者 ID ごとに付与できる。\n・現在は、6 名の運用担当者とも全権限を付与されており、運用担当者は FW のルールの編集後、編集を行った運用担当者が操作に誤りがないことを確認し、操作承認をしている。\n・FW へのログインにはパスワードを利用している。パスワードは 8 文字の英数字である。\n・FW の運用では、運用担当者の利用者 ID ごとに、ネットワークを経由せずコンソールでログインできるかどうか、ネットワークを経由してリモートからログインできるかどうかを設定できる。\n・FW は、ネットワークを経由せずコンソールでログインした場合でも、ネットワークを経由してリモートからログインした場合でも、同一の機能を利用できる。\n・FW はサーバルームに設置されており、サーバルームにはほかに数種類のサーバも設置されている。\n・運用担当者だけがサーバルームへの入退室を許可されている。\n図1 FW の運用状況\n\n表1 内部監査部からの指摘\n指摘 1: FW の運用の作業の中で、職務が適切に分離されていない。\n指摘 2: （省略）\n指摘 3: （省略）\n指摘 4: （省略）\n\nB 部長は表 1 の指摘に対する改善策を検討することにした。\n\n表 1 中の指摘 1 について、FW ルールの誤った変更を防ぐための改善策はどれか。\n解答群のうち、最も適切なものを選べ。","choices":["Endpoint Detection and Response（EDR）をコンソールに導入し、監視を強化する。","FW での運用担当者のログインにはパスワード認証の代わりに多要素認証を導入する。","FW のアクセス制御機能を使って、運用担当者をコンソールからログインできる者、リモートからログインできる者に分ける。","FW の運用担当者を 1 人に限定する。","運用担当者の一部を操作ログの確認だけをする者とし、それらの者には操作ログの確認権限だけを付与する。","運用担当者を、FW ルールの編集を行う者、操作ログを確認し、操作承認をする者に分け、それぞれに必要最小限の権限を付与する。","作業を行う運用担当者を、曜日ごとに割り当てる。"],"correctIndex":5,"explanation":"【結論】\n運用担当者を「ルールの編集を行う者」と「操作ログを確認し操作承認をする者」に分け、それぞれに必要最小限の権限だけを付与する改善策です。\n\n【考え方】\n指摘 1 の問題は、職務分離(分掌)ができていないことです。現在は 6 名全員が全権限を持ち、ルールを編集した本人が、自分の操作を確認して承認もしています。これでは誤りがあっても、本人が見落とせばそのまま変更が確定します。誤った変更を防ぐには、編集する人と、確認・承認する人を別人にし、互いにチェックし合える体制にします。あわせて、各人には役割に必要な権限だけ(最小権限)を与えます。\n\n【動く順番】\n改善後の FW ルール変更の流れは次のとおりです。\n1. 編集担当者が、操作指示書に従ってルールを編集する(この人には編集権限だけ)。\n2. 確認・承認担当者が、操作ログを確認する。\n3. 同じ担当者が、編集後のルールを確認して操作承認をする(この人には確認と承認の権限だけで、編集はできない)。\n編集した本人は承認できず、承認する人は編集できないため、1 人の誤りや不正が単独で通ることはありません。\n\n【似た選択肢の正体】\n- 担当者を 1 人に限定する: 編集も承認も 1 人になり、職務分離とは正反対です。誤りを誰も指摘できません。\n- 一部の担当者を操作ログの確認だけにする: 編集と承認が同じ人に残ったままで、編集と承認の分離になりません。\n- コンソール担当とリモート担当に分ける: ログインの経路を分けるだけで、利用できる機能は同一です。編集と承認の分離にはなりません。\n- 多要素認証や EDR の導入: 不正ログインや端末の脅威への対策で、別の指摘に対応するものです。誤った変更を防ぐ職務分離にはなりません。\n- 曜日ごとに担当を割り当てる: 担当する日が違うだけで、その日の担当者が編集も承認も行うので、分離になりません。\n\n【ポイント】\n職務分離は、一人が一連の作業を始めから終わりまで完結できないようにして、誤りや不正を防ぐ考え方です。「作業する人」と「確認・承認する人」を分け、権限は最小限にします。"},{"title":"IPA公開問題 令和5年 問1（素数列挙）","questionText":"関数 findPrimeNumbers は，引数で与えられた整数以下の，全ての素数だけを格納した配列を返す関数である。ここで，引数に与える整数は 2 以上である。（配列の要素番号は1から始まる）\n\n○整数型の配列: findPrimeNumbers(整数型: maxNum)\n  整数型の配列: pnList ← {} // 要素数0の配列\n  整数型: i, j\n  論理型: divideFlag\n  for (i を 2 から  a  まで 1 ずつ増やす)\n    divideFlag ← true\n    /* iの正の平方根の整数部分が2未満のときは，繰返し処理を実行しない */\n    for (j を 2 から iの正の平方根の整数部分 まで 1 ずつ増やす) // α\n      if ( b )\n        divideFlag ← false\n        αの行から始まる繰返し処理を終了する\n      endif\n    endfor\n    if (divideFlag が true と等しい)\n      pnListの末尾 に iの値 を追加する\n    endif\n  endfor\n  return pnList\n\n空欄 a, b に入れる正しい答えの組合せはどれか。","choices":["a: maxNum ／ b: i ÷ j の余り が 0 と等しい","a: maxNum ／ b: i ÷ j の商 が 1 と等しくない","a: maxNum ＋ 1 ／ b: i ÷ j の余り が 0 と等しい","a: maxNum ＋ 1 ／ b: i ÷ j の商 が 1 と等しくない"],"correctIndex":0,"explanation":"【結論】\na は「maxNum」、b は「i ÷ j の余りが 0 と等しい」です。\n\n【このプログラムがやっていること】\n2 以上 maxNum 以下の整数 i を順に取り出し、「i は素数か？」を調べて、素数だけを pnList に集めます。\n素数かどうかは「2 から √i（の整数部分）までの j で割り切れるものがあるか」で判定します。割り切れたら素数ではありません。\n\n【動く順番】\n① 外側の for が i = 2, 3, … と順に進む\n② i ごとに divideFlag を true（素数かも）にする\n③ 内側の for が j = 2 〜 √i の整数部分まで進む\n④ i ÷ j の余りが 0 → 割り切れた → divideFlag を false にして内側の繰返しを抜ける\n⑤ 内側が終わって divideFlag がまだ true なら素数 → pnList の末尾に追加\n\n【トレース】（maxNum = 10 のとき）\ni=2 : jの範囲なし（√2 の整数部分は 1）→ 素数 → {2}\ni=3 : jの範囲なし → 素数 → {2,3}\ni=4 : j=2 で 4÷2 の余り 0 → 素数ではない\ni=5 : j=2 で余り 1 → 割り切れず → 素数 → {2,3,5}\ni=6 : j=2 で余り 0 → 素数ではない\ni=7 : j=2 で余り 1 → 素数 → {2,3,5,7}\ni=8 : j=2 で余り 0 → 素数ではない\ni=9 : j=2 で余り 1、j=3 で余り 0 → 素数ではない\ni=10: j=2 で余り 0 → 素数ではない\n結果 {2, 3, 5, 7}\n\n【a が maxNum である理由】\n上限を maxNum ＋ 1 にすると i = 11 まで調べてしまい、「maxNum 以下」を超える 11 が結果に混ざります（maxNum=10 なら {2,3,5,7,11} になってしまう）。\n\n【b が「余りが 0」である理由】\n「割り切れる」＝「余りが 0」です。「商が 1 と等しくない」だと、例えば i=5, j=2 のとき商は 2 なので条件が成立してしまい、素数の 5 が素数でないと判定されます。\n\n【ポイント】\n素数判定は「√i まで割ってみて、割り切れたら×」。割り切れる条件は「余りが 0」。"},{"title":"IPA公開問題 令和5年 問2（再帰的手続きの出力順）","questionText":"次のプログラムにおいて，手続 proc2 を呼び出すと， a の順に出力される。\n\n○proc1()\n  \"A\" を出力する\n  proc3()\n○proc2()\n  proc3()\n  \"B\" を出力する\n  proc1()\n○proc3()\n  \"C\" を出力する\n\n空欄 a に入れる正しい答えはどれか。","choices":["\"A\"，\"B\"，\"B\"，\"C\"","\"A\"，\"C\"","\"A\"，\"C\"，\"B\"，\"C\"","\"B\"，\"A\"，\"B\"，\"C\"","\"B\"，\"C\"，\"B\"，\"A\"","\"C\"，\"B\"","\"C\"，\"B\"，\"A\"","\"C\"，\"B\"，\"A\"，\"C\""],"correctIndex":7,"explanation":"【結論】\n出力は C → B → A → C の順です。\n\n【考え方】\n手続は上の行から順に実行します。別の手続の呼び出し（proc3() など）に出会ったら、その手続の中身を最後まで実行してから、呼び出した次の行に戻ります（＝寄り道して戻ってくる）。\n\n【動く順番】（proc2 を呼ぶ）\n① proc2 の 1 行目：proc3() を呼ぶ → proc3 の中で \"C\" を出力 → proc2 に戻る\n② proc2 の 2 行目：\"B\" を出力\n③ proc2 の 3 行目：proc1() を呼ぶ\n　③-1 proc1 の 1 行目：\"A\" を出力\n　③-2 proc1 の 2 行目：proc3() を呼ぶ → \"C\" を出力 → proc1 に戻る\n　③-3 proc1 が終わり、proc2 に戻って proc2 も終了\n\n【出力の積み上がり】\nC → C,B → C,B,A → C,B,A,C\n\n【似た選択肢の正体】\n\"A\",\"C\" … proc1 だけを呼んだときの出力です。\n\"C\",\"B\" … proc2 が proc1 を呼ぶ手前（②）までの出力です。\n\"C\",\"B\",\"A\" … 最後の proc3 の \"C\" が抜けています。proc1 の中でも proc3 が呼ばれる点を見落としています。\n\n【ポイント】\nproc3 は proc2 から 1 回、proc1 から 1 回、合計 2 回呼ばれるので \"C\" は 2 回出ます。"},{"title":"IPA公開問題 令和5年 問3（クイックソートのトレース）","questionText":"次の手続 sort は，大域の整数型の配列 data の，引数 first で与えられた要素番号から引数 last で与えられた要素番号までの要素を昇順に整列する。ここで，first ＜ last とする。手続 sort を sort(1, 5) として呼び出すと，/*** α ***/ の行を最初に実行したときの出力は\" a \"となる。（配列の要素番号は1から始まる）\n\n大域: 整数型の配列: data ← {2, 1, 3, 5, 4}\n○sort(整数型: first, 整数型: last)\n  整数型: pivot, i, j\n  pivot ← data[(first ＋ last) ÷ 2 の商]\n  i ← first\n  j ← last\n  while (true)\n    while (data[i] ＜ pivot)\n      i ← i ＋ 1\n    endwhile\n    while (pivot ＜ data[j])\n      j ← j － 1\n    endwhile\n    if (i ≧ j)\n      繰返し処理を終了する\n    endif\n    data[i]とdata[j]の値を入れ替える\n    i ← i ＋ 1\n    j ← j － 1\n  endwhile\n  dataの全要素の値を要素番号の順に空白区切りで出力する /*** α ***/\n  if (first ＜ i － 1)\n    sort(first, i － 1)\n  endif\n  if (j ＋ 1 ＜ last)\n    sort(j ＋ 1, last)\n  endif\n\n空欄 a に入れる正しい答えはどれか。","choices":["1 2 3 4 5","1 2 3 5 4","2 1 3 4 5","2 1 3 5 4"],"correctIndex":3,"explanation":"【結論】\nα の行を最初に実行したときの出力は「2 1 3 5 4」です。\n\n【この手続は何をしているか】\nクイックソートの「分割」です。基準値 pivot を決め、\n・左から探す i：pivot 以上の値で止まる\n・右から探す j：pivot 以下の値で止まる\ni と j が止まったら値を入れ替え、i ≧ j になるまで繰り返します。\n\n【動く順番】（data = {2, 1, 3, 5, 4}、sort(1, 5)）\n① pivot ← data[(1＋5)÷2 の商] ＝ data[3] ＝ 3、 i=1、 j=5\n② 外側の while（true）に入る\n③ i を右へ進める\n　data[1]=2 ＜ 3 → i=2\n　data[2]=1 ＜ 3 → i=3\n　data[3]=3 は 3 未満ではない → i=3 で停止\n④ j を左へ進める\n　3 ＜ data[5]=4 → j=4\n　3 ＜ data[4]=5 → j=3\n　3 ＜ data[3]=3 ではない → j=3 で停止\n⑤ if (i ≧ j)：3 ≧ 3 で成立 → 繰返し処理を終了（値の入れ替えは 1 回も起きていない）\n⑥ α の行：data を出力 → 2 1 3 5 4\n\n【引っかけポイント】\n「ソートする手続だから 1 2 3 4 5 になる」と考えがちですが、α は分割が終わった直後で、まだ並べ替えの途中です。入れ替えが 1 回も起きないので、配列は初期状態のままです。\n\n【参考】この後の出力（再帰呼び出し）\nα の後、sort(1, 2) と sort(4, 5) が呼ばれ、α の出力は全部で 3 回出ます。\n1 回目：2 1 3 5 4\n2 回目：1 2 3 5 4\n3 回目：1 2 3 4 5\n選択肢の「1 2 3 5 4」は 2 回目、「1 2 3 4 5」は 3 回目の出力です。「2 1 3 4 5」はどの回にも出ません。"},{"title":"IPA公開問題 令和5年 問4（ハッシュ表への格納）","questionText":"関数 add は，引数で指定された正の整数 value を大域の整数型の配列 hashArray に格納する。格納できた場合は true を返し，格納できなかった場合は false を返す。ここで，整数 value を hashArray のどの要素に格納すべきかを，関数 calcHash1 及び calcHash2 を利用して決める。\n手続 test は，関数 add を呼び出して，hashArray に正の整数を格納する。手続 test の処理が終了した直後の hashArray の内容は， a である。\n\n大域: 整数型の配列: hashArray\n○論理型: add(整数型: value)\n  整数型: i ← calcHash1(value)\n  if (hashArray[i] ＝ －1)\n    hashArray[i] ← value\n    return true\n  else\n    i ← calcHash2(value)\n    if (hashArray[i] ＝ －1)\n      hashArray[i] ← value\n      return true\n    endif\n  endif\n  return false\n○整数型: calcHash1(整数型: value)\n  return (value mod hashArrayの要素数) ＋ 1\n○整数型: calcHash2(整数型: value)\n  return ((value ＋ 3) mod hashArrayの要素数) ＋ 1\n○test()\n  hashArray ← {5個の －1}\n  add(3)\n  add(18)\n  add(11)\n\n空欄 a に入れる正しい答えはどれか。","choices":["{－1, 3, －1, 18, 11}","{－1, 11, －1, 3, －1}","{－1, 11, －1, 18, －1}","{－1, 18, －1, 3, 11}","{－1, 18, 11, 3, －1}"],"correctIndex":3,"explanation":"【結論】\n最終的な hashArray は {-1, 18, -1, 3, 11} です。\n\n【考え方】\n・配列の要素数は 5、要素番号は 1 から、最初は全部 -1（＝空き）\n・まず calcHash1 で場所を決め、空きならそこに入れる\n・埋まっていたら calcHash2 で別の場所を決め、空きならそこに入れる\n・それも埋まっていたら格納失敗（false）\n\n【計算式】\ncalcHash1(v) ＝ (v を 5 で割った余り) ＋ 1\ncalcHash2(v) ＝ ((v ＋ 3) を 5 で割った余り) ＋ 1\n\n【動く順番】\n① add(3)\n　calcHash1(3) ＝ 3 mod 5 ＋ 1 ＝ 4 → [4] は空き → [4] ← 3\n　配列：{-1, -1, -1, 3, -1}\n② add(18)\n　calcHash1(18) ＝ 18 mod 5 ＋ 1 ＝ 3 ＋ 1 ＝ 4 → [4] は 3 で埋まっている\n　calcHash2(18) ＝ (18＋3) mod 5 ＋ 1 ＝ 21 mod 5 ＋ 1 ＝ 1 ＋ 1 ＝ 2 → [2] は空き → [2] ← 18\n　配列：{-1, 18, -1, 3, -1}\n③ add(11)\n　calcHash1(11) ＝ 11 mod 5 ＋ 1 ＝ 1 ＋ 1 ＝ 2 → [2] は 18 で埋まっている\n　calcHash2(11) ＝ (11＋3) mod 5 ＋ 1 ＝ 14 mod 5 ＋ 1 ＝ 4 ＋ 1 ＝ 5 → [5] は空き → [5] ← 11\n　配列：{-1, 18, -1, 3, 11}\n\n【ミスしやすい点】\n・「＋ 1」を忘れると、場所が 1 つずつずれます（要素番号は 1 から始まるため）。\n・18 は「1 回目の場所（4）が埋まっていたので 2 回目の式で [2] に入る」という流れを追い落としがちです。\n\n【ポイント】\n「1 つ目の式 → 埋まっていたら 2 つ目の式」の順に、1 個ずつ配列を書き換えながら追うと確実です。"},{"title":"IPA公開問題 令和5年 問5（コサイン類似度）","questionText":"コサイン類似度は，二つのベクトルの向きの類似性を測る尺度である。関数 calcCosineSimilarity は，いずれも要素数が n(n≧1) である実数型の配列 vector1 と vector2 を受け取り，二つの配列のコサイン類似度を返す。\n\n○実数型: calcCosineSimilarity(実数型の配列: vector1, 実数型の配列: vector2)\n  実数型: similarity, numerator, denominator, temp ← 0\n  整数型: i\n  numerator ← 0\n  for (i を 1 から vector1の要素数 まで 1 ずつ増やす)\n    numerator ← numerator ＋  a \n  endfor\n  for (i を 1 から vector1の要素数 まで 1 ずつ増やす)\n    temp ← temp ＋ vector1[i]の2乗\n  endfor\n  denominator ← tempの正の平方根\n  temp ← 0\n  for (i を 1 から vector2の要素数 まで 1 ずつ増やす)\n    temp ← temp ＋ vector2[i]の2乗\n  endfor\n  denominator ←  b \n  similarity ← numerator ÷ denominator\n  return similarity\n\n空欄 a, b に入れる正しい答えの組合せはどれか。","choices":["a: (vector1[i]×vector2[i])の正の平方根 ／ b: denominator × (tempの正の平方根)","a: (vector1[i]×vector2[i])の正の平方根 ／ b: denominator ＋ (tempの正の平方根)","a: (vector1[i]×vector2[i])の正の平方根 ／ b: tempの正の平方根","a: vector1[i] × vector2[i] ／ b: denominator × (tempの正の平方根)","a: vector1[i] × vector2[i] ／ b: denominator ＋ (tempの正の平方根)","a: vector1[i] × vector2[i] ／ b: tempの正の平方根","a: vector1[i]の2乗 ／ b: denominator × (tempの正の平方根)","a: vector1[i]の2乗 ／ b: denominator ＋ (tempの正の平方根)","a: vector1[i]の2乗 ／ b: tempの正の平方根"],"correctIndex":3,"explanation":"【結論】\na は「vector1[i] × vector2[i]」、b は「denominator × (temp の正の平方根)」です。\n\n【コサイン類似度とは】\n類似度 ＝ 内積 ÷ (vector1 の長さ × vector2 の長さ)\n・内積 ＝ 対応する要素同士の積の総和\n・長さ ＝ 各要素の 2 乗の総和の平方根\n\n【動く順番】\n① 1 つ目の for：numerator に vector1[i] × vector2[i] を足していく\n　→ numerator ＝ 内積（空欄 a）\n② 2 つ目の for：temp に vector1[i] の 2 乗を足していく\n　→ denominator ← √temp ＝ vector1 の長さ\n③ temp ← 0 に戻す（vector2 の分を数え直すため）\n④ 3 つ目の for：temp に vector2[i] の 2 乗を足していく\n⑤ denominator ← denominator × √temp\n　→ vector1 の長さ × vector2 の長さ（空欄 b）\n⑥ similarity ← numerator ÷ denominator\n\n【具体例】vector1 = {1, 2, 2}、vector2 = {2, 0, 1}\n内積 ＝ 1×2 ＋ 2×0 ＋ 2×1 ＝ 4\nvector1 の長さ ＝ √(1＋4＋4) ＝ 3\nvector2 の長さ ＝ √(4＋0＋1) ＝ √5 ≒ 2.236\ndenominator ＝ 3 × 2.236 ≒ 6.708\n類似度 ＝ 4 ÷ 6.708 ≒ 0.596\n\n【他の選択肢が違う理由】\na が「(vector1[i]×vector2[i])の正の平方根」… 内積に平方根は不要です。\na が「vector1[i] の 2 乗」… それは vector1 の長さを求める 2 つ目の for でやっている計算です。\nb が「denominator ＋ √temp」… 長さは足すのではなく掛けます（例では 3＋2.236＝5.236 となり、類似度がずれます）。\nb が「√temp だけ」… denominator に入っている vector1 の長さを捨ててしまいます（例では 2.236 になってしまう）。\n\n【ポイント】\n空欄は「①内積」「⑤長さ同士の積」と、式の意味に当てはめて考えます。② の後に temp ← 0 で初期化している点が、前の計算を持ち越さないための手順です。"},{"title":"IPA公開問題 令和5年 問6（情報セキュリティ：複合機スキャンの初期設定リスク）","questionText":"A社は，人事業務（採用時の書類をスキャンしPDF化し電子メールで送付、または大きい場合は社内サーバに保存しURLをメールに記載）をC社に委託することを検討している。\n\nC社の提案：\n・複合機のスキャン機能を使用し，PDF化して従業員ごとの鍵で暗号化し，スキャンした本人宛てにメール送信する。\n・PDFが大きい場合は社内のBサーバに自動保存し，URLをメール本文に記載する（Bサーバへのアクセスには従業員ごとのID・パスワードが必要）。\n\n発見事項：\n・複合機のスキャン機能では，メールの差出人アドレス，件名，本文，添付ファイル名が初期設定のままで，誰がスキャンしても同じである。\n・この初期設定情報はベンダーのWebサイトで公開されており，誰でも閲覧できる。\n\nA社は，初期設定のままでは情報セキュリティリスクがあり，変更が必要と評価した。対策が必要であると評価したリスクはどれか。","choices":["B業務に従事する従業員が，攻撃者からの電子メールを複合機からのものと信じて本文中のURLをクリックし，フィッシングサイトに誘導される。その結果，A社の採用予定者の個人情報が漏えいする。","B業務に従事する従業員が，複合機から送信される電子メールをスパムメールと誤認し，電子メールを削除する。その結果，再スキャンが必要となり，B業務が遅延する。","攻撃者が，複合機から送信される電子メールを盗聴し，添付ファイルを暗号化して身代金を要求する。その結果，A社が復号鍵を受け取るために多額の身代金を支払うことになる。","攻撃者が，複合機から送信される電子メールを盗聴し，本文に記載されているURLを使ってBサーバにアクセスする。その結果，A社の採用予定者の個人情報が漏えいする。"],"correctIndex":0,"explanation":"【結論】\n対策が必要なのは「攻撃者が複合機を装ったメールを送り、従業員が本文の URL をクリックしてフィッシングサイトに誘導され、個人情報が漏えいする」リスクです。\n\n【状況の整理】\n・複合機のメールは、差出人・件名・本文・添付ファイル名が初期設定のままで、誰がスキャンしても同じ\n・しかもその初期設定はベンダーの Web サイトで公開されていて、誰でも見られる\n→「誰でも、本物そっくりのメールを作れる」状態です。\n\n【リスクが起きる順番】\n① 攻撃者が公開されている初期設定どおりの「複合機からのメール」を偽造する\n② 従業員は、いつもの複合機のメールと見分けがつかない\n③ 本文中の URL をクリックし、フィッシングサイトに誘導される\n④ 採用予定者の個人情報が漏えいする\n\n【他の選択肢が違う理由】\n・「スパムと誤認して削除する」… 見慣れた文面なので、むしろ本物と信じやすい状況です。初期設定が公開されていることが原因のリスクではありません。\n・「盗聴して添付ファイルを暗号化し、身代金を要求する」… 初期設定の公開とは無関係で、問題文の対策内容（従業員ごとの鍵で暗号化）とも関係がありません。\n・「盗聴した URL で B サーバにアクセスする」… B サーバへのアクセスには従業員ごとの ID・パスワードが必要なので、URL を知っただけでは入れません。\n\n【ポイント】\n①「何が公開・固定されているか」→②「それで攻撃者に何ができるか」の順に考え、問題文にある条件（ID・パスワードが必要、鍵で暗号化など）で成り立たない選択肢を消していきます。"},{"title":"IPA公開問題 令和6年 問1（3値の最大値を返す関数）","questionText":"関数 maximum は，異なる三つの整数を引数で受け取り，そのうちの最大値を返す。\n\n〔プログラム〕\n○整数型: maximum(整数型: x, 整数型: y, 整数型: z)\n  if ( a )\n    return x\n  elseif (y ＞ z)\n    return y\n  else\n    return z\n  endif\n\n空欄に入れる正しい答えはどれか。","choices":["x ＞ y","x ＞ y and x ＞ z","x ＞ y and y ＞ z","x ＞ z","x ＞ z and z ＞ y","z ＞ y"],"correctIndex":1,"explanation":"【結論】\n空欄には「x ＞ y and x ＞ z」が入ります。x が y よりも z よりも大きいときだけ、x を最大値として返せるからです。\n\n【考え方】\nこの関数は3つの値から最大を選びます。最初の if で「x が最大か」を判定し、違えば elseif で「y と z の大きいほう」を決めます。\nelseif に進んだ時点で分かっているのは「x は最大ではない」ことだけです。そのとき最大になりうるのは y か z で、y ＞ z なら y、そうでなければ z を返します。\nこの流れが正しく働くには、最初の条件が「x が最大である」ことと完全に同じ意味でなければなりません。x が最大とは、x が y より大きく、かつ z より大きいことです。したがって x ＞ y and x ＞ z になります。\n\n【動く順番】\n具体例 (x, y, z) = (2, 5, 3) の場合。\n1. 空欄の条件: 2 ＞ 5 は偽なので全体が偽。\n2. elseif (y ＞ z): 5 ＞ 3 は真。\n3. return y で 5 を返す。正しい。\n\n(x, y, z) = (9, 5, 3) の場合。\n1. 9 ＞ 5 は真、9 ＞ 3 も真なので全体が真。\n2. return x で 9 を返す。正しい。\n\n(x, y, z) = (2, 1, 3) の場合。\n1. 2 ＞ 1 は真だが 2 ＞ 3 が偽なので全体が偽。\n2. elseif (y ＞ z): 1 ＞ 3 は偽。\n3. else で z を返し 3。正しい。\n\n【似た選択肢の正体】\n・「x ＞ y」だけ: (2, 1, 3) で 2 ＞ 1 が真になり x の 2 を返してしまいます。z との比較が抜けているのが誤りです。\n・「x ＞ z」だけ: (3, 5, 1) のように x ＞ z でも y のほうが大きい場合に x を返してしまいます。y との比較が抜けています。\n・「x ＞ y and y ＞ z」: これは x ＞ y ＞ z という並び順の条件で、(3, 1, 2) のように x が最大でも真にならず、最後の else で z の 2 を返してしまいます。\n・「z ＞ y」: x と無関係なので、x が最大かどうかを判定できません。\n\n【ポイント】\n「最大か」を判定するには、他の全ての値と比べる必要があります。3つなら「二つの比較を and で結ぶ」と覚えましょう。分岐の後ろ側（elseif や else）に進んだとき、何が確定しているかを考えると条件を決めやすくなります。"},{"title":"IPA公開問題 令和6年 問2（2進数文字列を整数に変換）","questionText":"関数 convDecimal は，引数として与えられた，“0”と“1”だけから成る，1 文字以上の文字列を，符号なしの 2 進数と解釈したときの整数値を返す。例えば，引数として“10010”を与えると 18 が返る。\n関数 convDecimal が利用する関数 int は，引数で与えられた文字が“0”なら整数値 0 を返し，“1”なら整数値 1 を返す。\n\n〔プログラム〕\n○整数型: convDecimal(文字列型: binary)\n 整数型: i, length, result ← 0\n length ← binaryの文字数\n for (i を 1 から length まで 1 ずつ増やす)\n   result ←  a\n endfor\n return result\n\n空欄 a に入れる正しい答えはどれか。","choices":["result ＋ int(binary の (length － i ＋ 1)文字目の文字)","result ＋ int(binary の i文字目の文字)","result × 2 ＋ int(binary の (length － i ＋ 1)文字目の文字)","result × 2 ＋ int(binary の i文字目の文字)"],"correctIndex":3,"explanation":"【結論】\n空欄には「result × 2 ＋ int(binary の i文字目の文字)」が入ります。\n\n【考え方】\n2進数を先頭(上位桁)から1文字ずつ読むときは、「今までの値を2倍して、新しい桁を足す」を繰り返します。10進数で「1, 2, 3」と読んで 123 を作るとき、「1 → 1×10＋2=12 → 12×10＋3=123」とするのと同じ考え方で、2進数では10の代わりに2を掛けます。\n文字列は先頭が最上位桁なので、i を 1 から length まで増やしながら i 文字目を順に取り出し、result を2倍して足していけば正しい値になります。\n\n【動く順番】\nbinary = \"10010\"（length = 5, result の初期値 0）。\n1. i=1: 文字は 1。result = 0×2＋1 = 1\n2. i=2: 文字は 0。result = 1×2＋0 = 2\n3. i=3: 文字は 0。result = 2×2＋0 = 4\n4. i=4: 文字は 1。result = 4×2＋1 = 9\n5. i=5: 文字は 0。result = 9×2＋0 = 18\n問題文の例のとおり 18 が返ります。\n\n【似た選択肢の正体】\n・「result ＋ int(i文字目)」: 各桁を単に足すだけで、桁の重みが反映されません。\"10010\" なら 1＋0＋0＋1＋0 = 2 になります。\n・「result ＋ int((length－i＋1)文字目)」: 逆順に読んで足すだけで、やはり重みがなく 2 になります。\n・「result × 2 ＋ int((length－i＋1)文字目)」: 逆順(下位桁から)読みながら2倍しているため、桁が反転した値になります。\"10010\" だと 01001 を読んだことになり 9 が返ります。\n\n【ポイント】\n「値を2倍して新しい桁を足す」は、n進数の文字列を数値に直す定番のパターン(ホーナー法)です。先頭から読むなら ×2、下位桁から読むなら桁の重み(1, 2, 4, …)を別に管理する、と区別しましょう。"},{"title":"IPA公開問題 令和6年 問3（辺の配列から隣接行列を作る）","questionText":"配列の要素番号は 1 から始まる。\n\n図 1 に示すグラフの頂点には，1 から順に整数で番号が付けられている。グラフは無向グラフであり，各頂点間には高々一つの辺がある。一つの辺は両端の頂点の番号を要素にもつ要素数 2 の整数型の配列で表現できる。例えば，{1, 3} は頂点 1 と頂点 3 を端点とする辺を表す。グラフ全体は，グラフに含まれる辺を表す要素数 2 の配列を全て格納した配列（以下，辺の配列という）で表現できる。辺の配列の要素数はグラフの辺の個数と等しい。図 1 のグラフは整数型配列の配列 {{1, 3}, {1, 4}, {3, 4}, {2, 4}, {4, 5}} と表現できる。\n\n図1 グラフの例（頂点1〜5。辺は 1-3, 1-4, 3-4, 2-4, 4-5）\n\n関数 edgesToMatrix は，辺の配列を隣接行列に変換する。隣接行列とは，グラフに含まれる頂点の個数と等しい行数及び列数の正方行列で，i 行 j 列の成分は頂点 i と頂点 j を結ぶ辺があるときに 1 となり，それ以外は 0 となる。行列の対角成分は全て 0 で，無向グラフの場合は対称行列になる。図 1 のグラフを表現する隣接行列を図 2 に示す。\n\n図2 図 1 のグラフを表現する隣接行列\n 0 0 1 1 0\n 0 0 0 1 0\n 1 0 0 1 0\n 1 1 1 0 1\n 0 0 0 1 0\n\n関数 edgesToMatrix は，引数 edgeList で辺の配列を，引数 nodeNum でグラフの頂点の個数をそれぞれ受け取り，隣接行列を表す整数型の二次元配列を返す。\n\n〔プログラム〕\n○整数型の二次元配列: edgesToMatrix(整数型配列の配列: edgeList, 整数型: nodeNum)\n 整数型の二次元配列: adjMatrix ← {nodeNum行nodeNum列の 0}\n 整数型: i, u, v\n for (i を 1 から edgeListの要素数 まで 1 ずつ増やす)\n   u ← edgeList[i][1]\n   v ← edgeList[i][2]\n    a\n endfor\n return adjMatrix\n\n空欄 a に入れる正しい答えはどれか。","choices":["adjMatrix[u, u] ← 1","adjMatrix[u, u] ← 1\nadjMatrix[v, v] ← 1","adjMatrix[u, v] ← 1","adjMatrix[u, v] ← 1\nadjMatrix[v, u] ← 1","adjMatrix[v, u] ← 1","adjMatrix[v, v] ← 1"],"correctIndex":3,"explanation":"【結論】\n空欄には「adjMatrix[u, v] ← 1」と「adjMatrix[v, u] ← 1」の2文が入ります。\n\n【考え方】\n隣接行列は「i 行 j 列が 1 なら頂点 i と頂点 j が辺でつながっている」表です。この問題のグラフは無向グラフなので、辺 {u, v} があれば「u から v」も「v から u」もつながっていると言えます。そのため、u 行 v 列と v 行 u 列の両方を 1 にして、行列を対称にする必要があります。\n対角成分(u, u や v, v)は自分自身への辺を表し、このグラフには存在しないので 0 のままです。\n\n【動く順番】\n最初は 5×5 の全て 0 の行列です。辺を1本ずつ処理します。\n1. 辺 {1, 3}: [1,3] と [3,1] を 1 にする。\n2. 辺 {1, 4}: [1,4] と [4,1] を 1 にする。\n3. 辺 {3, 4}: [3,4] と [4,3] を 1 にする。\n4. 辺 {2, 4}: [2,4] と [4,2] を 1 にする。\n5. 辺 {4, 5}: [4,5] と [5,4] を 1 にする。\n結果は 1 行目 0 0 1 1 0、2 行目 0 0 0 1 0、3 行目 1 0 0 1 0、4 行目 1 1 1 0 1、5 行目 0 0 0 1 0 となり、図2と一致します。\n\n【似た選択肢の正体】\n・「adjMatrix[u, v] ← 1」だけ: 片方向しか 1 にならず、行列の右上(または左下)だけが埋まって、対称になりません。\n・「adjMatrix[v, u] ← 1」だけ: 同様に反対側だけが埋まります。\n・「adjMatrix[u, u] ← 1」「adjMatrix[v, v] ← 1」を使うもの: 対角成分に 1 が入ってしまい、「対角成分は全て 0」という条件に反します。辺の情報も表せません。\n\n【ポイント】\n無向グラフの隣接行列は対称行列で、1本の辺につき2か所を更新します。有向グラフなら片方向だけ更新します。「無向か有向か」を問題文で必ず確認しましょう。"},{"title":"IPA公開問題 令和6年 問4（併合関数 merge の実行回数）","questionText":"配列の要素番号は 1 から始まる。\n\n関数 merge は，昇順に整列された整数型の配列 data1 及び data2 を受け取り，これらを併合してできる昇順に整列された整数型の配列を返す。\n関数 merge を merge({2, 3}, {1, 4}) として呼び出すと，/*** α ***/ の行は a 。\n\n〔プログラム〕\n○整数型の配列: merge(整数型の配列: data1, 整数型の配列: data2)\n 整数型: n1 ← data1の要素数\n 整数型: n2 ← data2の要素数\n 整数型の配列: work ← {(n1 ＋ n2)個の 未定義の値}\n 整数型: i ← 1\n 整数型: j ← 1\n 整数型: k ← 1\n\n while ((i ≦ n1) and (j ≦ n2))\n   if (data1[i] ≦ data2[j])\n     work[k] ← data1[i]\n     i ← i ＋ 1\n   else\n     work[k] ← data2[j]\n     j ← j ＋ 1\n   endif\n   k ← k ＋ 1\n endwhile\n\n while (i ≦ n1)\n   work[k] ← data1[i]\n   i ← i ＋ 1\n   k ← k ＋ 1\n endwhile\n\n while (j ≦ n2)\n   work[k] ← data2[j]   /*** α ***/\n   j ← j ＋ 1\n   k ← k ＋ 1\n endwhile\n\n return work\n\n空欄 a に入れる正しい答えはどれか。","choices":["実行されない","1 回実行される","2 回実行される","3 回実行される"],"correctIndex":1,"explanation":"【結論】\nα の行は「1 回実行される」です。\n\n【考え方】\nmerge は、整列済みの2つの配列の先頭同士を比べて小さいほうを work に移していく併合処理です。最初の while で片方が尽きるまで比較しながら移し、残った側を2番目または3番目の while でそのまま末尾に移します。\nα の行は3番目の while の中にあり、data2 の要素が data1 より後まで残った場合だけ実行されます。\n\n【動く順番】\ndata1 = {2, 3}（n1 = 2）、data2 = {1, 4}（n2 = 2）。i=1, j=1, k=1 から始めます。\n1. 1つ目の while（i≦2 かつ j≦2）: data1[1]=2 と data2[1]=1 を比べる。2≦1 は偽なので else。work[1]←1、j=2、k=2。\n2. data1[1]=2 と data2[2]=4: 2≦4 は真。work[2]←2、i=2、k=3。\n3. data1[2]=3 と data2[2]=4: 3≦4 は真。work[3]←3、i=3、k=4。\n4. i=3 となり i≦n1 が偽なので1つ目の while を終了。\n5. 2つ目の while（i≦n1）: 3≦2 は偽なので実行されない。\n6. 3つ目の while（j≦n2）: j=2 で 2≦2 は真。work[4]←data2[2]=4（α の行が1回目）、j=3、k=5。\n7. j=3 で 3≦2 は偽なので終了。\n結果は work = {1, 2, 3, 4} で、α の行が実行されたのは1回です。\n\n【似た選択肢の正体】\n・「実行されない」: data2 の 4 が最後まで残ることを見落とした場合の答えです。1つ目の while で data2 の 1 を使った後も、4 は未処理のままです。\n・「2 回実行される」: data2 の全要素(1 と 4)が3つ目の while で処理されると考えた誤りです。1 は1つ目の while で先に移されています。\n・「3 回実行される」: 3つの while の実行回数を足し合わせてしまった誤りです。\n\n【ポイント】\n併合処理では「比較しながら移すループ」と「残りを移すループ」の2段構えになります。残るのは必ずどちらか片方だけです。具体的な値で i, j, k を紙に書いて追うのが確実です。"},{"title":"IPA公開問題 令和6年 問5（商品の関連度を求める手続）","questionText":"配列の要素番号は 1 から始まる。\n\n一度の注文で購入された商品のリストを，注文ごとに記録した注文データがある。表に，注文データの例を示す。\n\n表 注文データの例\n注文番号 1: A, B, D\n注文番号 2: A, D\n注文番号 3: A\n注文番号 4: A, B, E\n注文番号 5: B\n注文番号 6: C, E\n\n注文データから，商品 x と商品 y とが同一の注文で購入されやすい傾向を示す関連度 Lxy を，次の式で計算する。\n\n Lxy ＝ (Mxy × 全注文数) ÷ (Kx × Ky)\n\nここで，Mxy は商品 x と商品 y とが同一の注文で購入された注文数，Kx は商品 x が購入された注文数，Ky は商品 y が購入された注文数を表す。表の例では，MAB が 2，全注文数が 6，KA が 4，KB が 3 であるので，商品 A と商品 B の関連度 LAB は，(2 × 6) ／ (4 × 3) ＝ 1.0 である。\n\n手続 putRelatedItem は，大域変数 orders に格納された注文データを基に，引数で与えられた商品との関連度が最も大きい商品のうちの一つと，その関連度を出力する。プログラムでは，商品は文字列で表し，注文は購入された商品の配列，注文データは注文の配列で表している。注文データには 2 種類以上の商品が含まれるものとする。また，注文データにある商品以外の商品が，引数として与えられることはないものとする。\n\n〔プログラム〕\n// 注文データ（ここでは表の例を与えている）\n大域: 文字列型配列の配列: orders ← {{\"A\", \"B\", \"D\"}, {\"A\", \"D\"}, {\"A\"}, {\"A\", \"B\", \"E\"}, {\"B\"}, {\"C\", \"E\"}}\n\n○putRelatedItem(文字列型: item)\n 文字列型の配列: allItems ← ordersに含まれる文字列を重複なく辞書順に格納した配列\n                 // 表の例では {\"A\", \"B\", \"C\", \"D\", \"E\"}\n\n 文字列型の配列: otherItems ← allItemsの複製から値がitemである要素を除いた配列\n\n 整数型: i, itemCount ← 0\n 整数型の配列: arrayK ← {otherItemsの要素数個の0}\n 整数型の配列: arrayM ← {otherItemsの要素数個の0}\n 実数型: valueL, maxL ← －∞\n 文字列型の配列: order\n 文字列型: relatedItem\n\n for (orderにordersの要素を順に代入する)\n   if (orderのいずれかの要素の値がitemの値と等しい)\n     itemCountの値を1増やす\n   endif\n   for (iを1からotherItemsの要素数まで1ずつ増やす)\n     if (orderのいずれかの要素の値がotherItems[i]の値と等しい)\n       if (orderのいずれかの要素の値がitemの値と等しい)\n          a の値を1増やす\n       endif\n        b の値を1増やす\n     endif\n   endfor\n endfor\n for (iを1からotherItemsの要素数まで1ずつ増やす)\n   valueL ← (arrayM[i] ×  c ) ÷ (itemCount × arrayK[i])\n                         /* 実数として計算する */\n   if (valueLがmaxLより大きい)\n     maxL ← valueL\n     relatedItem ← otherItems[i]\n   endif\n endfor\n relatedItemの値とmaxLの値をこの順にコンマ区切りで出力する\n\n空欄 a ～ c に入れる正しい答えの組合せはどれか。","choices":["a: arrayK[i] ／ b: arrayM[i] ／ c: allItemsの要素数","a: arrayK[i] ／ b: arrayM[i] ／ c: ordersの要素数","a: arrayK[i] ／ b: arrayM[i] ／ c: otherItemsの要素数","a: arrayM[i] ／ b: arrayK[i] ／ c: allItemsの要素数","a: arrayM[i] ／ b: arrayK[i] ／ c: ordersの要素数","a: arrayM[i] ／ b: arrayK[i] ／ c: otherItemsの要素数"],"correctIndex":4,"explanation":"【結論】\na は arrayM[i]、b は arrayK[i]、c は ordersの要素数 です。\n\n【考え方】\n関連度の式 Lxy = (Mxy × 全注文数) ÷ (Kx × Ky) の各部品を、プログラムのどの変数が持っているかを対応づけます。\n・Kx（引数 item が買われた注文数）は itemCount。\n・Ky（商品 y が買われた注文数）は arrayK[i]。otherItems[i] を含む注文があるたびに増やせばよいので、「otherItems[i] を含む」if の直下(item の有無に関係なく実行される位置)にある b が arrayK[i] です。\n・Mxy（item と y の両方が同じ注文で買われた注文数）は arrayM[i]。「otherItems[i] を含み、かつ item も含む」if の内側にある a が arrayM[i] です。\n・全注文数は ordersの要素数 です。最後の式 (arrayM[i] × c) ÷ (itemCount × arrayK[i]) の c がこれに当たります。allItems は商品の種類数、otherItems は item を除いた種類数で、注文数ではありません。\n\n【動く順番】\nitem = \"A\" とします。otherItems = {B, C, D, E}、arrayK, arrayM は全て 0 から始め、itemCount=0。\n1. 注文1 {A,B,D}: A を含むので itemCount=1。B を含み A も含む → arrayM[B]=1、arrayK[B]=1。D も同様に arrayM[D]=1、arrayK[D]=1。\n2. 注文2 {A,D}: itemCount=2。D: arrayM[D]=2、arrayK[D]=2。\n3. 注文3 {A}: itemCount=3。他の商品は無い。\n4. 注文4 {A,B,E}: itemCount=4。B: arrayM[B]=2、arrayK[B]=2。E: arrayM[E]=1、arrayK[E]=1。\n5. 注文5 {B}: A を含まない。B: arrayK[B]=3（arrayM は増えない）。\n6. 注文6 {C,E}: C: arrayK[C]=1。E: arrayK[E]=2。\n結果は arrayM = {2, 0, 2, 1}、arrayK = {3, 1, 2, 2}、itemCount = 4 です。\n7. 関連度（注文数 6）: B は 2×6÷(4×3)=1.0、C は 0、D は 2×6÷(4×2)=1.5、E は 1×6÷(4×2)=0.75。\n最大は D の 1.5 なので「D, 1.5」を出力します。B の値 1.0 は問題文中の LAB の例と一致し、式の対応づけが合っていると確認できます。\n\n【似た選択肢の正体】\n・a が arrayK[i]、b が arrayM[i] の組: 役割が入れ替わっています。item を含まない注文でも増える側(arrayK)を、item を含む場合の内側で増やすことになり、数え方が逆になります。例えば A を引数にすると E と D の値が 2.0 や 2.5 など、正しい 1.5 と合わない結果になります。\n・c が allItemsの要素数 や otherItemsの要素数: これは商品の種類数(5 や 4)で、注文数 6 ではありません。式の「全注文数」の部分を取り違えています。\n\n【ポイント】\n式の各記号と変数の対応(Kx=itemCount、Ky=arrayK、Mxy=arrayM、全注文数=ordersの要素数)を最初に表にすると迷いません。また、カウントを増やす位置が「条件の入れ子のどの深さか」で、何を数えているかが決まります。問題文の計算例(LAB=1.0)で検算できる点も活用しましょう。"},{"title":"IPA公開問題 令和6年 問6（テレワークにおけるクラウドサービスの不正アクセス対策）","questionText":"A 社は従業員 450 名の商社であり，昨年から働き方改革の一環として，在宅でのテレワークを推進している。A 社のシステム環境を図 1 に示す。\n\n図1 A 社のシステム環境（抜粋）\n・従業員には，一人に 1 台デスクトップ PC（以下，社内 PC という）を貸与している。\n・従業員が利用するシステムには，自社で開発し A 社に設置している業務システムのほかに，次の二つの SaaS（以下，二つの SaaS を A 社利用クラウドサービスという）がある。\n  1. メール機能，チャット機能及びクラウドストレージ機能をもつグループウェア（以下，A 社利用グループウェアという）\n  2. オンライン会議サービス\n・テレワークでは，従業員の個人所有 PC（以下，私有 PC という）の業務利用（BYOD）を許可している。\n・テレワークでは，社内 PC 及び私有 PC のそれぞれに専用のアプリケーションソフトウェア（以下，専用アプリという）を導入し，社内 PC のデスクトップから私有 PC に画面転送を行うリモートデスクトップ方式を採用している。\n・専用アプリには，リモートデスクトップから PC へのファイルのダウンロード及びファイル，文字列，画像などのコピー＆ペーストを禁止する機能（以下，保存禁止機能という）があり，A 社では私有 PC に対して当該機能を有効にしている。\n・業務システムには，社内 PC のデスクトップから利用者 ID 及びパスワードを入力してログインしている。\n・A 社利用クラウドサービスへのログインは，A 社利用クラウドサービス側の設定によって A 社の社内ネットワークからだけ可能になるように制限している。ログインには利用者 ID 及びパスワードを用いている。\n\nテレワークの定着が進むにつれて，社内 PC からインターネットへの接続が極端に遅くなり，業務に支障をきたしているので改善できないかと，従業員から問合せがあった。A 社の社内ネットワークとインターネットとの間の通信量を調査したところ，テレワーク導入前に比べ，業務時間帯で顕著に増加していることが判明した。そのため，情報システム部では，テレワークで A 社利用クラウドサービスに接続する場合には，A 社の社内ネットワークも社内 PC も介さずに直接接続することを可能にするネットワークの設定変更を実施することにした。\n設定変更に当たり，情報セキュリティ上の問題がないかを A 社の情報セキュリティリーダーである B さんが検討したところ，幾つか問題があることが分かった。その一つは，A 社利用クラウドサービスへの不正アクセスのリスクが増加することである。そこで B さんは，リスクを低減するために，情報システム部に対策を依頼することにした。\n\n設問 次の対策のうち，情報システム部に依頼することにしたものはどれか。最も適切なものを選べ。","choices":["A 社の社内ネットワークから A 社利用クラウドサービスへの通信を監視する。","A 社の社内ネットワークと A 社利用クラウドサービスとの間の通信速度を制限する。","A 社利用クラウドサービスに A 社外から接続する際の認証に 2 要素認証を導入する。","A 社利用クラウドサービスのうち，A 社利用グループウェアだけを直接接続の対象とする。","専用アプリの保存禁止機能を無効にする。"],"correctIndex":2,"explanation":"【結論】\n「A 社利用クラウドサービスに A 社外から接続する際の認証に 2 要素認証を導入する」が適切です。\n\n【考え方】\n現状、A 社利用クラウドサービスには「社内ネットワークからだけ」ログインできるよう制限されており、これが不正アクセスに対する防御の一つになっていました。ログインに使うのは利用者 ID とパスワードだけです。\n設定変更で、テレワーク中は社内ネットワークも社内 PC も通らずにインターネットから直接クラウドサービスに接続できるようになります。すると、社外の誰でもログイン画面にたどり着けるため、パスワードが漏れたり推測されたりしたときに、第三者になりすましてログインされるリスクが上がります。\nこのリスク(不正アクセス)を下げるには、ログインそのものを強化するのが最も直接的です。パスワードに加えてワンタイムパスワードや生体認証など別の種類の要素を組み合わせる 2 要素認証なら、パスワードが漏れても不正ログインを防げます。\n\n【動く順番】\n(知識問題のため、状況の変化を順に整理します。)\n1. 変更前: 社外の利用者 → 社内 PC 経由 → 社内ネットワークからクラウドへ。クラウドは社内ネットワークからのログインだけ許可。\n2. 変更後: 社外の利用者 → インターネット経由で直接クラウドへ。「社内ネットワークからだけ」という制限が外れる。\n3. 増えるリスク: ID とパスワードだけで誰でも社外からログインを試せる。\n4. 対策: 社外からの接続時の認証を 2 要素認証にして、なりすましを防ぐ。\n\n【似た選択肢の正体】\n・社内ネットワークからクラウドへの通信を監視する: 変更後はテレワークの通信が社内ネットワークを通らないので、監視しても直接接続の不正アクセスは見えません。対策の対象がずれています。\n・社内ネットワークとクラウドとの間の通信速度を制限する: 速度の制限は不正アクセスの防止になりません。また、問題の発端は社内回線の混雑なので、目的とも合いません。\n・グループウェアだけを直接接続の対象とする: 直接接続の範囲を狭めれば影響は減りますが、対象のグループウェアへの不正アクセスのリスクは変わらず、オンライン会議サービスの通信量の問題も解決しません。リスク低減策としては不十分です。\n・保存禁止機能を無効にする: 私有 PC へのファイル保存を許すことになり、情報漏えいのリスクをむしろ高めます。しかも不正アクセスとは別の話です。\n\n【ポイント】\n「対策が、挙げられたリスクに直接対応しているか」を確認するのが選択問題のコツです。不正アクセス対策の基本は認証の強化で、パスワードだけに頼らない多要素認証が代表例です。通信経路が変わると、これまで暗黙に頼っていた防御(接続元の制限)が消えることにも注意しましょう。"},{"title":"IPA公開問題 令和7年 問1（4の倍数を数える関数の穴埋め）","questionText":"関数 function1 が受け取る引数と，関数 function2 が受け取る引数とが同じとき，二つの関数は同じ値を返す。ここで，引数 n と引数 m は正の整数であり，引数 m は引数 n よりも 10 以上大きい数とする。\n\n〔プログラム〕\n○整数型: function1(整数型: n, 整数型: m)\n 整数型: count ← 0\n 整数型: i\n for (iをnからmまで1ずつ増やす)\n   if ((i mod 4)が0と等しい)\n     count ← count ＋ 1\n   endif\n endfor\n return count\n\n○整数型: function2(整数型: n, 整数型: m)\n 整数型: count ← 0\n 整数型: tempN ← n\n 整数型: i, j\n for (  a  )\n   if ((tempN mod 4)が0と等しい)\n     繰返し処理を終了する\n   endif\n   tempN ← tempN ＋ 1\n endfor\n\n for (  b  )\n   count ← count ＋ 1\n endfor\n return count\n\n空欄 a, b に入れる正しい答えの組合せはどれか。","choices":["a: iを1から2まで1ずつ増やす ／ b: jをnから始めてmを超えない範囲でtempNずつ増やす","a: iを1から2まで1ずつ増やす ／ b: jをtempNからmまで1ずつ増やす","a: iを1から2まで1ずつ増やす ／ b: jをtempNから始めてmを超えない範囲で4ずつ増やす","a: iを1から3まで1ずつ増やす ／ b: jをnから始めてmを超えない範囲でtempNずつ増やす","a: iを1から3まで1ずつ増やす ／ b: jをtempNからmまで1ずつ増やす","a: iを1から3まで1ずつ増やす ／ b: jをtempNから始めてmを超えない範囲で4ずつ増やす"],"correctIndex":5,"explanation":"【結論】\na は「iを1から3まで1ずつ増やす」、b は「jをtempNから始めてmを超えない範囲で4ずつ増やす」の組合せです。\n\n【考え方】\nfunction1 は n から m までの整数のうち 4 の倍数が何個あるかを、1 つずつ調べて数える関数です。\nfunction2 は同じ結果を、全部を調べずに速く求める工夫版です。考え方は次のとおりです。\n(1) まず n 以上で最初の 4 の倍数（tempN）を見つける。\n(2) 最初の 4 の倍数が見つかったら、あとは 4 おきに m 以下の範囲で数えるだけでよい。\n\n(1) を行うのが 1 つ目の for 文（空欄 a）です。tempN を n から 1 ずつ増やし、4 で割り切れたら繰返しを終了します。n 以上の整数は、連続した 4 個の中に必ず 1 つ 4 の倍数があります。n 自身が 4 の倍数なら 0 回の増加、n mod 4 が 1 なら 3 回の増加、2 なら 2 回、3 なら 1 回の増加で見つかります。つまり増加の最大回数は 3 回です。ループ内では「4 の倍数か判定する→違えば tempN を 1 増やす」を繰返すので、判定は最大 4 回行われますが、増やす操作は最大 3 回です。よって繰返しは 3 回まで回せばよく、a は「iを1から3まで」になります。\nここで i は回数を数えるだけの変数で、値そのものは使っていません。\n\n(2) を行うのが 2 つ目の for 文（空欄 b）です。tempN が最初の 4 の倍数なので、tempN, tempN＋4, tempN＋8, … と m を超えない範囲で 4 ずつ増やしながら count を 1 ずつ増やせば、4 の倍数の個数になります。よって b は「jをtempNから始めてmを超えない範囲で4ずつ増やす」です。なお、問題文の条件（m は n より 10 以上大きい）により、tempN が m を超えてしまう心配はありません。\n\n【動く順番】\n例として n = 6, m = 20 で動かします。function1 は 6 から 20 の中の 4 の倍数 8, 12, 16, 20 の 4 個を数えるので、結果は 4 です。\nfunction2 を a = 「iを1から3まで」、b = 「jをtempNから4ずつ」として追います。\n1. count = 0, tempN = 6。\n2. i = 1：tempN mod 4 = 2 で 0 ではないので、tempN ← 7。\n3. i = 2：7 mod 4 = 3 で 0 ではないので、tempN ← 8。\n4. i = 3：8 mod 4 = 0 なので繰返し処理を終了。tempN = 8。\n5. 2 つ目の for：j = 8 → count = 1、j = 12 → count = 2、j = 16 → count = 3、j = 20 → count = 4、j = 24 は m = 20 を超えるので終了。\n6. 4 を返す。function1 と一致します。\nn = 7 の場合は tempN が 7 → 8 と 1 回増えて 4 の倍数になります。n = 5 のとき 5 → 6 → 7 → 8 と 3 回増える（i = 3 が必要）ので、3 回まで回せることが大事です。\n\n【似た選択肢の正体】\n・a が「1から2まで」：n mod 4 が 1（例 n = 5）のとき、増やせるのが 2 回までで tempN = 7 のまま終わってしまい、4 の倍数に届きません。その後 7, 11, 15, … と数えて誤った値になります。\n・b が「jをnから始めてmを超えない範囲でtempNずつ増やす」：増やす幅が tempN になっており、4 の倍数の間隔（4）になっていません。n = 6, m = 20 なら 6, 14 の 2 回しか数えず、結果は 2 で誤りです。\n・b が「jをtempNからmまで1ずつ増やす」：1 ずつ増やすので、4 の倍数だけでなく tempN から m までの全整数の個数になってしまいます。n = 6, m = 20 なら 8 から 20 の 13 個で誤りです。\n\n【ポイント】\n・「最初の該当値を見つけ、あとは一定間隔で数える」は、全探索を計算で置き換える典型的な工夫です。\n・「4 つ並んだ連続整数に 4 の倍数は必ず 1 つ」ことから、最大の移動量は 3 と分かります。\n・増分の指定がある for 文（4ずつ増やす）は、開始値、終了条件、増分の 3 点を確認しましょう。"},{"title":"IPA公開問題 令和7年 問2（硬貨の組合せ総数）","questionText":"関数 change は，10 より大きい整数を引数 n で受け取り，1 円玉，5 円玉，10 円玉を使ってちょうど n 円にする組合せの総数を返す。\n例えば，12 円にする組合せは，次のように数えられる。10 円玉を使わない場合には，1 円玉と 5 円玉だけでちょうど 12 円にすることになる。その組合せは，使える 5 円玉の枚数が 0 以上 (12 ÷ 5 の商) 以下なので，(12 ÷ 5 の商) ＋ 1 ＝ 3 通りある。同様に，10 円玉を 1 枚使う場合には，1 円玉と 5 円玉だけでちょうど 2 円にすることになり，その組合せは (2 ÷ 5 の商) ＋ 1 ＝ 1 通りある。10 円玉を 2 枚以上使う組合せはない。よって，1 円玉，5 円玉，10 円玉を使ってちょうど 12 円にする組合せは，3 ＋ 1 ＝ 4 通りである。\n\n〔プログラム〕\n○整数型: change(整数型: n)\n 整数型: count ← 0\n 整数型: rest ← n\n while (  　  )\n   count ← count ＋ (rest ÷ 5 の商) ＋ 1\n   rest ← rest － 10\n endwhile\n return count\n\n空欄に入れる正しい答えはどれか。","choices":["rest ≧ 0","rest ≧ 5","rest ≧ 10","rest ＞ 0","rest ＞ 5","rest ＞ 10"],"correctIndex":0,"explanation":"【結論】\n空欄は「rest ≧ 0」です。\n\n【考え方】\nrest は「10 円玉を使った残りの金額」です。最初は 10 円玉を 0 枚使うので rest = n、ループを 1 周するごとに 10 円玉を 1 枚増やして rest が 10 減ります。\n各周で行う「count ← count ＋ (rest ÷ 5 の商) ＋ 1」は、残り rest 円を 1 円玉と 5 円玉だけで作る組合せ数です。5 円玉は 0 枚から (rest ÷ 5 の商) 枚まで選べ、残りは 1 円玉で埋まるので、(商) ＋ 1 通りになります。\nしたがって、この計算は rest が 0 円以上である限り意味を持ちます。rest が 0 円のときも「1 円玉も 5 円玉も 0 枚で 0 円にする」という 1 通りがあるので、数えなければなりません。rest が負になったら 10 円玉の使いすぎなので止めます。条件は「rest ≧ 0」です。\n\n【動く順番】\nn = 20 の場合で動かします。正しい答えは、10 円玉 0 枚（rest 20：5 円玉 0〜4 枚の 5 通り）、1 枚（rest 10：0〜2 枚の 3 通り）、2 枚（rest 0：1 通り）の合計 9 通りです。\nrest ≧ 0 の場合：\n1. count = 0, rest = 20。20 ≧ 0 なので count ← 0 ＋ 4 ＋ 1 = 5、rest ← 10。\n2. 10 ≧ 0 なので count ← 5 ＋ 2 ＋ 1 = 8、rest ← 0。\n3. 0 ≧ 0 なので count ← 8 ＋ 0 ＋ 1 = 9、rest ← －10。\n4. －10 ≧ 0 は偽なので終了し、9 を返す。正しい値です。\n問題文の n = 12 でも、rest が 12 → 2 の 2 回で 3 ＋ 1 = 4 通りとなり一致します。\n\n【似た選択肢の正体】\n・「rest ＞ 0」：rest がちょうど 0 になる場合（上の例の 3 周目）を数えません。n = 20 では 8 を返してしまい、10 の倍数の n で 1 通り足りなくなります。n = 12 のような例では偶然正しく動くので、見落としやすい罠です。\n・「rest ≧ 5」「rest ＞ 5」：rest が 0〜4 のとき（1 円玉だけで作る 1 通り）を数えません。n = 12 では rest = 2 の周が数えられず、3 通りになって誤りです。\n・「rest ≧ 10」「rest ＞ 10」：rest が 10 未満の周を数えないので、10 円玉を使う最後の周が漏れます。n = 12 だと 3 通りしか数えられず誤りです。\n\n【ポイント】\n・ループ条件は「最後に処理したい値」で境界を判断します。ここでは「残りが 0 円」も 1 通りと数えるので、等号付きの 0 以上になります。\n・具体的な小さい値（n = 10 の倍数、n = 12 など）で境界を試すと、条件の誤りを見つけやすくなります。"},{"title":"IPA公開問題 令和7年 問3（スタックのpushとpop）","questionText":"ここで，配列の要素番号は 1 から始まる。\n\n関数 push は，引数で与えられた整数をスタックに格納する。格納できた場合は true を返し，格納できなかった場合は false を返す。\n関数 pop は，スタックから値を取り出して返す。スタックが空のときは未定義の値を返す。\nスタックを，要素数が 4 である大域の整数型の配列 stack，及び次に値を格納する位置を示す大域の変数 stackPos で表現する。スタックの初期状態を図に示す。\nプログラムでは，配列の領域外を参照してはならないものとする。\n\n図 スタックの初期状態\n 要素番号  1  2  3(未定義) 4(未定義)\n stack    4  3\n stackPos は要素番号 3 を指す（網掛けはその要素が未定義であることを示す）\n\n〔プログラム〕\n大域: 整数型: stackPos ← 3\n大域: 整数型の配列: stack ← {4, 3, 未定義の値, 未定義の値}\n\n○論理型: push(整数型: inputData)\n if (stackPos ≦ stackの要素数)\n   stack[  a  ] ← inputData\n   stackPos ← stackPos ＋ 1\n   return true\n else\n   return false\n endif\n\n○整数型: pop()\n 整数型: popData ← 未定義の値\n if (stackPos ＞ 1)\n   stackPos ←  b\n   popData ← stack[stackPos]\n   stack[stackPos] ← 未定義の値\n endif\n return popData\n\n空欄 a, b に入れる正しい答えの組合せはどれか。","choices":["a: stackPos ／ b: stackPos ＋ 1","a: stackPos ／ b: stackPos － 1","a: stackPos － 1 ／ b: stackPos ＋ 1","a: stackPos － 1 ／ b: stackPos － 1"],"correctIndex":1,"explanation":"【結論】\na は「stackPos」、b は「stackPos － 1」の組合せです。\n\n【考え方】\nstackPos は「次に値を格納する位置」です。初期状態では要素 1 と 2 に値が入っており、次に入れる位置は 3 なので stackPos = 3 になっています。\n・push（値を入れる）：次に格納する位置はまさに stackPos なので、stack[stackPos] に値を入れます。その後、次の位置へ進めるため stackPos を 1 増やします。これは問題文のプログラムの「stackPos ← stackPos ＋ 1」と合っています。つまり a は stackPos です。\n・pop（値を取り出す）：取り出したいのは最後に入れた値で、その位置は「次に格納する位置」の 1 つ手前（stackPos － 1）です。そこで先に stackPos を 1 減らし、減らした後の stackPos が指す要素を取り出して未定義に戻します。したがって b は stackPos － 1 です。\npop の条件「stackPos ＞ 1」は、stackPos が 1 のとき（stack が空）は取り出さず未定義の値を返すための判定です。\n\n【動く順番】\n初期状態 stack = {4, 3, 未定義, 未定義}、stackPos = 3 から追います。\n1. push(5)：3 ≦ 4 なので stack[3] ← 5、stackPos = 4、true を返す。stack = {4, 3, 5, 未定義}。\n2. push(6)：4 ≦ 4 なので stack[4] ← 6、stackPos = 5、true を返す。stack は満杯。\n3. push(7)：5 ≦ 4 は偽なので false を返す（領域外を参照しない）。\n4. pop()：5 ＞ 1 なので stackPos ← 5 － 1 = 4、popData ← stack[4] = 6、stack[4] を未定義にして 6 を返す。最後に入れた 6 が最初に出てきます（後入れ先出し）。\n5. pop()：stackPos = 3、5 を返す。さらに pop すると 3、4 の順に出て、stackPos = 1 のときは未定義の値を返します。\n\n【似た選択肢の正体】\n・a が「stackPos － 1」：すでに値が入っている最後の要素（初期状態なら要素 2 の 3）を上書きしてしまい、データが壊れます。また、初期状態から続けて push すると、要素 3 が使われないまま残ってしまいます。\n・b が「stackPos ＋ 1」：pop のたびに位置が先へ進み、未使用の領域を指します。stackPos が増え続けて配列の領域外を参照する恐れがあり、取り出した値も未定義になってしまいます。\n\n【ポイント】\n・stack は後入れ先出し（LIFO）です。\n・stackPos の意味（次に入れる位置）を最初に押さえると、push は「入れてから進める」、pop は「戻してから取る」と決まります。\n・同じ配列・位置変数でも、「最後に入れた位置を指す」設計だと式が変わります。必ず問題文の定義で判断しましょう。"},{"title":"IPA公開問題 令和7年 問4（部分列検索のifの真の回数）","questionText":"ここで，配列の要素番号は 1 から始まる。\n\n関数 search は，二つの文字型の配列を，それぞれ引数 data 及び key で受け取り，data から，key の要素の並びと同じ並びを全て探し，その先頭の要素番号を全て格納した配列を返す。見つからなければ，要素数 0 の配列を返す。\n関数 search を search({\"a\", \"b\", \"a\", \"b\", \"c\", \"a\", \"b\", \"c\"}, {\"a\", \"b\", \"c\"}) として呼び出すと，/*** β ***/の行の条件式が真となる回数は  　  回である。\n\n〔プログラム〕\n/* keyは，要素数1以上の配列である */\n○整数型の配列: search(文字型の配列: data, 文字型の配列: key)\n 整数型: i, j, lenData, lenKey\n 整数型の配列: result ← {} // 要素数0の配列\n\n lenData ← dataの要素数\n lenKey ← keyの要素数\n\n /* (lenData － lenKey ＋ 1) が0以下のときは繰返し処理を実行しない */\n for (i を 1 から (lenData － lenKey ＋ 1) まで 1 ずつ増やす)\n   for (j を 1 から lenKey まで 1 ずつ増やす) // α\n     if (data[i ＋ j － 1] が key[j] と等しい) /*** β ***/\n       if (j が lenKey と等しい)\n         resultの末尾 に iの値 を追加する\n       endif\n     else\n       αの行から始まる繰返し処理を終了する\n     endif\n   endfor\n endfor\n return result\n\n空欄に入れる正しい答えはどれか。（解答群の数値は回数）","choices":["1","2","3","4","5","6","7","8","9","10"],"correctIndex":7,"explanation":"【結論】\nβ の行の条件式が真になる回数は 8 回です。\n\n【考え方】\n外側の for は、data の何番目から key と比較を始めるか（i）を決めます。内側の for は、key の先頭から順に 1 文字ずつ比較します（j）。\ndata[i ＋ j － 1] と key[j] が等しければ条件式は真、等しくなければ偽で、内側の繰返しをその場で打ち切って次の i に進みます。\n問題は「真になる回数」だけを数えるので、偽になった比較（打ち切りの原因）は数えません。\ndata の要素数は 8、key の要素数は 3 なので、i は 1 から 8 － 3 ＋ 1 = 6 までです。\n\ndata は {a, b, a, b, c, a, b, c}（要素番号 1〜8）、key は {a, b, c} です。\n\n【動く順番】\n1. i = 1：j = 1 は data[1] = a と key[1] = a で真（1 回目）。j = 2 は data[2] = b と key[2] = b で真（2 回目）。j = 3 は data[3] = a と key[3] = c で偽、打ち切り。\n2. i = 2：j = 1 は data[2] = b と a で偽、打ち切り（真は増えない）。\n3. i = 3：j = 1 は data[3] = a で真（3 回目）。j = 2 は data[4] = b で真（4 回目）。j = 3 は data[5] = c で真（5 回目）。j が lenKey と等しいので result に 3 を追加。\n4. i = 4：j = 1 は data[4] = b と a で偽。\n5. i = 5：j = 1 は data[5] = c と a で偽。\n6. i = 6：j = 1 は data[6] = a で真（6 回目）。j = 2 は data[7] = b で真（7 回目）。j = 3 は data[8] = c で真（8 回目）。result に 6 を追加。\ni = 6 で終わり、result は {3, 6}、真になった回数は合計 8 回です。\n\n【似た選択肢の正体】\n・「偽になった比較も数えた回数」：条件式を評価した回数は全部で 12 回ですが、問われているのは真になった回数です。偽（打ち切りの原因）を数えると大きすぎる値になります。\n・6 回：外側ループ i の回数（1 から 6）や、一致が見つかった位置 3 と 6 の個数と混同した数え方です。\n・5 回：i = 1 と i = 3 までの真の回数で、最後の i = 6 の 3 回を数え漏らしたものです。\n・2 回や 3 回：一致が見つかった位置の個数（2 個）や key の長さ（3）を答えにしてしまった誤りです。\n\n【ポイント】\n・「評価回数」と「真になる回数」は別物です。問題文の問いを正確に読みましょう。\n・一致しなかった時点で内側ループを抜けるので、i ごとに比較する回数が変わります。表に整理して数えるとミスしにくくなります。\n・外側ループの上限は 要素数の差 ＋ 1 です。末尾まで比べるために必要な範囲を確認しましょう。"},{"title":"IPA公開問題 令和7年 問5（理論度数を求める二次元配列）","questionText":"ここで，配列の要素番号は 1 から始まる。\n\n予防接種の病気 X に対する予防効果を調査するために集めたデータの集計結果を基に，病気 X にかかるかどうかが，予防接種の有無に影響されないと仮定した場合の人数を計算する。この人数を理論度数という。表 1 に集計結果の例を示し，表 2 に表 1 を基に計算した理論度数を示す。\n関数 f は，引数 data で受け取った集計結果を基に計算した理論度数を返す。引数と戻り値は二次元配列で，その行が表の行，その列が表の列に対応する。\n\n表1 集計結果の例（単位 人）\n                      病気 X にかからなかった  病気 X にかかった\n 予防接種を受けた              82                6\n 予防接種を受けていない          58                8\n\n表2 表1 を基に計算した理論度数（単位 人）\n                      病気 X にかからなかった  病気 X にかかった\n 予防接種を受けた              a                （非表示）\n 予防接種を受けていない        （非表示）            b\n 注記 網掛けの部分は表示していない。\n\n〔プログラム〕\n○実数型の二次元配列: f(実数型の二次元配列: data)\n 実数型: t ← dataの要素の和\n 整数型: row ← dataの行数\n 整数型: col ← dataの列数\n 実数型の二次元配列: result ← {row行col列の 未定義の値}\n 整数型: r, c\n for (r を 1 から row まで 1 ずつ増やす)\n   for (c を 1 から col まで 1 ずつ増やす)\n     result[r, c] ← (dataの行番号rの要素の和) ×\n                    (dataの列番号cの要素の和) ÷ t\n   endfor\n endfor\n return result\n\n空欄 a, b に入れる正しい答えの組合せはどれか。","choices":["a: 44 ／ b: 33","a: 58 ／ b: 8","a: 70 ／ b: 7","a: 75 ／ b: 2","a: 80 ／ b: 6","a: 80 ／ b: 8","a: 82 ／ b: 6"],"correctIndex":4,"explanation":"【結論】\na は 80、b は 6 の組合せです。\n\n【考え方】\n理論度数は「行の合計 × 列の合計 ÷ 全体の合計」で求めます。これは、病気にかかるかどうかが予防接種の有無と無関係なら、各マスの割合は「行の割合 × 列の割合」になるはず、という考え方です。プログラムの result[r, c] の式がそのままこの計算です。\n表 1 の合計を整理します。\n・行 1（予防接種を受けた）の和 = 82 ＋ 6 = 88\n・行 2（受けていない）の和 = 58 ＋ 8 = 66\n・列 1（かからなかった）の和 = 82 ＋ 58 = 140\n・列 2（かかった）の和 = 6 ＋ 8 = 14\n・全体の和 t = 88 ＋ 66 = 154\n\n【動く順番】\n表 2 の a は 1 行 1 列、b は 2 行 2 列です。\n1. r = 1, c = 1：88 × 140 ÷ 154 = 12320 ÷ 154 = 80。これが a。\n2. r = 1, c = 2：88 × 14 ÷ 154 = 8（非表示）。\n3. r = 2, c = 1：66 × 140 ÷ 154 = 60（非表示）。\n4. r = 2, c = 2：66 × 14 ÷ 154 = 924 ÷ 154 = 6。これが b。\n確認として、行 1 の理論度数 80 ＋ 8 = 88 と元の行の和が一致し、列 1 の 80 ＋ 60 = 140 も一致します。理論度数は行・列の合計が元のデータと変わらない性質があります。\n\n【似た選択肢の正体】\n・a = 82, b = 6：集計結果（実測値）をそのまま写したものです。問われているのは理論度数なので誤りです。\n・a = 58, b = 8：実測値のうち別のマスを取り出した数で、計算を行っていません。\n・a = 80, b = 8：a は合っていますが、b に実測値 8 や、行 1 の理論度数 8 を入れてしまったものです。b は 2 行 2 列なので行 2 の和 66 を使います。\n・a = 44, b = 33 や a = 75, b = 2 など：割り算の分母を 154 ではなく別の合計にした、または行と列の和を取り違えたときに出る値です。\n\n【ポイント】\n・理論度数＝行合計×列合計÷総計。独立性の検定などで使う基本の計算です。\n・二次元配列の「行番号 r の要素の和」「列番号 c の要素の和」が、それぞれ表の行合計・列合計を表します。\n・求めた値は、行・列の合計が元の表と一致するかで検算できます。"},{"title":"IPA公開問題 令和7年 問6（backup運用とRPO・RTO）","questionText":"A 社は従業員 200 名の電子機器メーカーである。東京に本社があり，新潟に工場がある。\nA 社では，ファイルサーバを図 1 のように運用している。\n\n図1 A 社のファイルサーバの運用\n・ファイルサーバは本社と工場のサーバルームに設置している。\n・ファイルサーバは，磁気テープを使用してファイルのバックアップを取得している。\n・土曜日の午前 2 時からフルバックアップを取得し，翌週の火曜日と木曜日の午前 2 時から増分バックアップを取得している。\n・情報システム部の担当者は毎週月曜日，火曜日，木曜日の朝 10 時頃，バックアップジョブの実行結果の確認と磁気テープの交換を行い，磁気テープは耐火金庫に保管している。\n・磁気テープには上書きモードでバックアップを取得し，1 か月分の磁気テープを世代管理している。\n・これまで，フルバックアップからのリストアには平均して 4 時間，1 回の増分バックアップからは平均して 0.25 時間掛かっている。\n・A 社は ICT 継続のための試験を実施しており，ファイルサーバも試験対象である。\n注記 事業影響度分析の結果に基づき，ファイルサーバは，72 時間の目標復旧時点（RPO）と 120 時間の目標復旧時間(RTO)が要求事項として定められている。\n\nA 社は ISMS 認証を取得しており，最高情報セキュリティ責任者（CISO）を中心に情報セキュリティに取り組み，定期的に，情報セキュリティリスクアセスメントを行っている。今般，ISMS 認証基準が JIS Q 27001:2023 に改正されたことを受け，情報セキュリティリーダーの B さんは，新基準への移行審査に向けて準備することになった。改正によって新たに追加された情報セキュリティ管理策について，B さんは情報システム部の担当者に取組状況を確認し，その評価結果を表 1 にまとめた。\n\n表1 B さんの評価結果（抜粋）\n項番 1：情報セキュリティ管理策 （事業継続のための ICT の備え）事業継続の目的及び ICT 継続の要求事項に基づいて，ICT の備えを計画し，実施し，維持し，試験しなければならない。／評価結果 実施している\n\nB さんは，移行審査前の内部監査で，内部監査室から表 1 の項番 1 に関するファイルサーバの運用について何点か質問を受け，表 2 のとおり回答した。\n\n表2 内部監査室への B さんの回答（抜粋）\n項番 1：例えば，金曜日の正午に障害が発生した場合，少なくとも a1 の時点のデータは復元しなければならない。\n項番 2：例えば，木曜日の正午に障害が発生し，ファイルサーバの全データが消失したとすると，バックアップからのリストアには a2 時間掛かると予想される。\n項番 3：ICT 継続の計画書は，a3 が承認している。\n\n設問 表 2 中の a1 ～ a3 に入れる字句の適切な組合せはどれか。","choices":["a1: 月曜日の正午 ／ a2: 4.25 ／ a3: CISO","a1: 月曜日の正午 ／ a2: 4.25 ／ a3: 情報システム部の担当者","a1: 月曜日の正午 ／ a2: 4.25 ／ a3: 内部監査室長","a1: 月曜日の正午 ／ a2: 4.50 ／ a3: CISO","a1: 月曜日の正午 ／ a2: 4.50 ／ a3: 情報システム部の担当者","a1: 火曜日の正午 ／ a2: 4.25 ／ a3: 情報システム部の担当者","a1: 火曜日の正午 ／ a2: 4.25 ／ a3: 内部監査室長","a1: 火曜日の正午 ／ a2: 4.50 ／ a3: CISO","a1: 火曜日の正午 ／ a2: 4.50 ／ a3: 情報システム部の担当者","a1: 火曜日の正午 ／ a2: 4.50 ／ a3: 内部監査室長"],"correctIndex":7,"explanation":"【結論】\na1 は火曜日の正午、a2 は 4.50、a3 は CISO の組合せです。\n\n【考え方】\na1（RPO：目標復旧時点）\nRPO は「障害が起きたとき、どの時点のデータまで戻せなければならないか」を表します。72 時間の RPO は、障害発生時刻から最大 72 時間さかのぼった時点までのデータを復元できればよい、という意味です。\n金曜日の正午から 72 時間（3 日）前は火曜日の正午です。よって少なくとも火曜日の正午の時点のデータを復元する必要があります。\n補足として、実際の運用では火曜日 午前 2 時に増分 backup を取得するので、火曜日の正午より前のその時点のデータは復元でき、RPO を満たします。\n\na2（復旧にかかる時間）\n木曜日の正午に全データが消失した場合、最新の状態に近づけるには次の 3 つを順に戻します。\n・直近の土曜日 午前 2 時のフル backup（4 時間）\n・火曜日 午前 2 時の増分 backup（0.25 時間）\n・木曜日 午前 2 時の増分 backup（0.25 時間）\n（木曜日の午前 2 時のbackupは正午より前に取得済みです。）\n合計は 4 ＋ 0.25 ＋ 0.25 = 4.50 時間です。増分 backup は「前回のbackupからの差分」だけを保存するので、フルから順番に全て適用します。なお 120 時間の RTO より十分短く、要求を満たします。\n\na3（承認者）\nICT 継続の計画は、組織の事業継続に関わる重要事項で、ISMS では経営層（トップマネジメント）が責任を負います。最高情報security責任者（CISO）は情報securityに関する最高責任者として、計画書を承認する立場です。実務担当者である情報システム部の担当者や、監査する側の内部監査室長が承認するのは不適切です。監査は独立性を保つため、承認者と監査者は分けるべきです。\n\n【動く順番】\n時刻を日曜日から並べて確認します。\n1. 土曜日 2:00：フル backup。\n2. 火曜日 2:00：増分 backup（土曜日以降の変更分）。\n3. 木曜日 2:00：増分 backup（火曜日以降の変更分）。\n4. 木曜日 12:00：障害で全データ消失。直近の状態へ戻すには、フル（4 時間）→ 火曜日の増分（0.25）→ 木曜日の増分（0.25）の順に適用し、計 4.50 時間。\n5. 金曜日 12:00 の障害なら 72 時間前は火曜日 12:00。\n\n【似た選択肢の正体】\n・a1 が月曜日の正午：月曜日の正午は金曜日の正午の 96 時間前（4 日前）です。72 時間なら火曜日の正午です。月曜日までさかのぼる必要はありません（RPO を実際より厳しく取り違えたもの）。\n・a2 が 4.25：増分 backup を 1 回分（0.25 時間）しか足していません。木曜日の正午の障害では、火曜日と木曜日の 2 回分の増分が必要です。\n・a3 が情報システム部の担当者や内部監査室長：計画の承認は経営層に近い CISO の役割です。担当者は計画を実行する側、内部監査室長は計画の運用を監査する側であり、承認者とは分けます。\n\n【ポイント】\n・RPO は戻すデータの時点（どれだけ前まで）、RTO は復旧にかける時間（何時間以内）です。混同しないようにしましょう。\n・フル＋増分（差分）の復元は、フルに続けて全ての増分を順番に適用します。\n・ISMS・ICT 継続の計画は、経営層に近い責任者が承認します。"}]};
+  function mapItem(s){
+    return attachProgress({ id:s.id || uid(), title:s.title||"", questionText:s.questionText, choices:Array.isArray(s.choices)?s.choices:["","","",""], correctIndex:s.correctIndex||0, explanation:s.explanation||"", createdAt:s.createdAt||Date.now() });
   }
-  function applyDeckChange(payload){
-    if(payload.eventType === "DELETE"){
-      var oldId = payload.old && payload.old.id;
-      DB.decks = DB.decks.filter(function(d){ return d.id!==oldId; });
-      DB.questions = DB.questions.filter(function(q){ return q.deckId!==oldId; });
-    } else {
-      upsertLocal(DB.decks, mapDeckRow(payload.new));
-    }
-    renderRoute();
+  function saveContent(){ lsSet(DB_KEY, DB.subjectB.map(plainItem)); }
+  function seedInitial(){
+    var base = Date.now();
+    DB.subjectB = SEED.subjectB.map(function(s,i){ return mapItem({ id:hashId(s.title), title:s.title, questionText:s.questionText, choices:s.choices, correctIndex:s.correctIndex, explanation:s.explanation, createdAt: base+i }); });
+    saveContent();
   }
-  function applyQuestionChange(payload){
-    if(payload.eventType === "DELETE"){
-      var oldId = payload.old && payload.old.id;
-      DB.questions = DB.questions.filter(function(q){ return q.id!==oldId; });
-    } else {
-      upsertLocal(DB.questions, mapQuestionRow(payload.new));
-    }
-    renderRoute();
+  function loadContent(){
+    var arr = lsGet(DB_KEY, null);
+    if(Array.isArray(arr)){ DB.subjectB = arr.map(mapItem); return; }
+    seedInitial();
   }
-  function applySubjectBChange(payload){
-    if(payload.eventType === "DELETE"){
-      var oldId = payload.old && payload.old.id;
-      DB.subjectB = DB.subjectB.filter(function(s){ return s.id!==oldId; });
-    } else {
-      upsertLocal(DB.subjectB, mapSubjectBRow(payload.new));
-    }
-    renderRoute();
+  /* 同梱の問題を、タイトルが同じものは更新・無いものは追加する（消した問題の復元用） */
+  function restoreSeed(){
+    var base = Date.now(), added = 0, updated = 0;
+    SEED.subjectB.forEach(function(s,i){
+      var ex = DB.subjectB.find(function(x){ return x.title===s.title; });
+      if(ex){ ex.questionText=s.questionText; ex.choices=s.choices; ex.correctIndex=s.correctIndex; ex.explanation=s.explanation; updated++; }
+      else { DB.subjectB.push(mapItem({ id:hashId(s.title), title:s.title, questionText:s.questionText, choices:s.choices, correctIndex:s.correctIndex, explanation:s.explanation, createdAt: base+i })); added++; }
+    });
+    saveContent();
+    return { added:added, updated:updated };
   }
 
-  /* ============ Deck / Question ops（共有クラウド優先、未設定時はローカル） ============ */
-  function getDeck(id){ return DB.decks.find(function(d){ return d.id===id; }); }
-  function deckQuestions(id){ return DB.questions.filter(function(q){ return q.deckId===id; }); }
-  function nextDeckColor(){ return DECK_COLORS[DB.decks.length % DECK_COLORS.length]; }
-
-  function addDeck(name){
-    var color = nextDeckColor();
-    if(supabaseReady){
-      return supabaseClient.from("decks").insert({ name:name.trim(), color:color }).select().single().then(function(res){
-        if(res.error){ toast("デッキの作成に失敗しました","error"); throw res.error; }
-        var d = mapDeckRow(res.data);
-        upsertLocal(DB.decks, d);
-        return d;
-      });
-    }
-    var d = { id: uid(), name: name.trim(), color: color, createdAt: Date.now() };
-    DB.decks.push(d); saveLocalContent();
-    return Promise.resolve(d);
-  }
-  function renameDeck(id, name){
-    if(supabaseReady){
-      return supabaseClient.from("decks").update({ name: name.trim() }).eq("id", id).then(function(res){
-        if(res.error){ toast("更新に失敗しました","error"); throw res.error; }
-        var d = getDeck(id); if(d) d.name = name.trim();
-        return d;
-      });
-    }
-    var d = getDeck(id); if(d){ d.name = name.trim(); saveLocalContent(); }
-    return Promise.resolve(d);
-  }
-  function deleteDeck(id){
-    if(supabaseReady){
-      return supabaseClient.from("decks").delete().eq("id", id).then(function(res){
-        if(res.error){ toast("削除に失敗しました","error"); throw res.error; }
-        DB.decks = DB.decks.filter(function(d){ return d.id!==id; });
-        DB.questions = DB.questions.filter(function(q){ return q.deckId!==id; });
-      });
-    }
-    DB.decks = DB.decks.filter(function(d){ return d.id!==id; });
-    DB.questions = DB.questions.filter(function(q){ return q.deckId!==id; });
-    saveLocalContent();
-    return Promise.resolve();
-  }
-  function addQuestion(deckId, data){
-    if(supabaseReady){
-      return supabaseClient.from("questions").insert({ deck_id:deckId, question:data.question, choices:data.choices, correct_index:data.correctIndex, explanation:data.explanation||"" }).select().single().then(function(res){
-        if(res.error){ toast("追加に失敗しました","error"); throw res.error; }
-        var q = mapQuestionRow(res.data);
-        upsertLocal(DB.questions, q);
-        return q;
-      });
-    }
-    var q = attachProgress({ id: uid(), deckId: deckId, question: data.question, choices: data.choices, correctIndex: data.correctIndex, explanation: data.explanation || "", createdAt: Date.now() });
-    DB.questions.push(q); saveLocalContent();
-    return Promise.resolve(q);
-  }
-  function updateQuestion(id, data){
-    if(supabaseReady){
-      return supabaseClient.from("questions").update({ question:data.question, choices:data.choices, correct_index:data.correctIndex, explanation:data.explanation||"" }).eq("id", id).then(function(res){
-        if(res.error){ toast("更新に失敗しました","error"); throw res.error; }
-        var q = DB.questions.find(function(x){ return x.id===id; });
-        if(q){ q.question=data.question; q.choices=data.choices; q.correctIndex=data.correctIndex; q.explanation=data.explanation||""; }
-        return q;
-      });
-    }
-    var q = DB.questions.find(function(x){ return x.id===id; });
-    if(q){ q.question=data.question; q.choices=data.choices; q.correctIndex=data.correctIndex; q.explanation=data.explanation||""; saveLocalContent(); }
-    return Promise.resolve(q);
-  }
-  function deleteQuestion(id){
-    if(supabaseReady){
-      return supabaseClient.from("questions").delete().eq("id", id).then(function(res){
-        if(res.error){ toast("削除に失敗しました","error"); throw res.error; }
-        DB.questions = DB.questions.filter(function(q){ return q.id!==id; });
-      });
-    }
-    DB.questions = DB.questions.filter(function(q){ return q.id!==id; });
-    saveLocalContent();
-    return Promise.resolve();
-  }
-
-  /* ---------- Subject B (トレース問題) ops ---------- */
   function getSubjectB(id){ return DB.subjectB.find(function(s){ return s.id===id; }); }
   function addSubjectB(data){
     var choices = data.choices || ["","","",""];
     var correctIndex = typeof data.correctIndex==="number" ? data.correctIndex : 0;
-    if(supabaseReady){
-      return supabaseClient.from("subject_b").insert({ title:data.title||"", question_text:data.questionText, choices:choices, correct_index:correctIndex, explanation:data.explanation||"" }).select().single().then(function(res){
-        if(res.error){ toast("追加に失敗しました","error"); throw res.error; }
-        var s = mapSubjectBRow(res.data);
-        upsertLocal(DB.subjectB, s);
-        return s;
-      });
-    }
-    var s = attachProgress({ id: uid(), title:data.title||"", questionText:data.questionText, choices:choices, correctIndex:correctIndex, explanation:data.explanation||"", createdAt: Date.now() });
-    DB.subjectB.push(s); saveLocalContent();
+    var id = data.title ? hashId(data.title) : uid();
+    if(getSubjectB(id)) id = uid();
+    var s = attachProgress({ id:id, title:data.title||"", questionText:data.questionText, choices:choices, correctIndex:correctIndex, explanation:data.explanation||"", createdAt: Date.now() });
+    DB.subjectB.push(s); saveContent();
     return Promise.resolve(s);
   }
   function updateSubjectB(id, data){
-    var choices = data.choices || ["","","",""];
-    var correctIndex = typeof data.correctIndex==="number" ? data.correctIndex : 0;
-    if(supabaseReady){
-      return supabaseClient.from("subject_b").update({ title:data.title||"", question_text:data.questionText, choices:choices, correct_index:correctIndex, explanation:data.explanation||"" }).eq("id", id).then(function(res){
-        if(res.error){ toast("更新に失敗しました","error"); throw res.error; }
-        var s = getSubjectB(id);
-        if(s){ s.title=data.title||""; s.questionText=data.questionText; s.choices=choices; s.correctIndex=correctIndex; s.explanation=data.explanation||""; }
-        return s;
-      });
-    }
     var s = getSubjectB(id);
-    if(s){ s.title=data.title||""; s.questionText=data.questionText; s.choices=choices; s.correctIndex=correctIndex; s.explanation=data.explanation||""; saveLocalContent(); }
+    if(s){
+      s.title=data.title||""; s.questionText=data.questionText;
+      s.choices=data.choices || ["","","",""]; s.correctIndex=typeof data.correctIndex==="number" ? data.correctIndex : 0;
+      s.explanation=data.explanation||""; saveContent();
+    }
     return Promise.resolve(s);
   }
   function deleteSubjectB(id){
-    if(supabaseReady){
-      return supabaseClient.from("subject_b").delete().eq("id", id).then(function(res){
-        if(res.error){ toast("削除に失敗しました","error"); throw res.error; }
-        DB.subjectB = DB.subjectB.filter(function(s){ return s.id!==id; });
-      });
-    }
     DB.subjectB = DB.subjectB.filter(function(s){ return s.id!==id; });
-    saveLocalContent();
+    saveContent();
     return Promise.resolve();
   }
   function subjectBHasQuiz(s){ return Array.isArray(s.choices) && s.choices.length>=2 && s.choices.every(function(c){ return c && c.trim()!==""; }); }
   function subjectBMemoKey(id){ return "sb_memo_" + id; }
   function loadSubjectBMemo(id){ try{ return localStorage.getItem(subjectBMemoKey(id)) || ""; }catch(e){ return ""; } }
   function saveSubjectBMemo(id, text){ try{ localStorage.setItem(subjectBMemoKey(id), text); }catch(e){} }
-
-  function deckMastery(deckId){
-    var qs = deckQuestions(deckId);
-    if(qs.length===0) return 0;
-    var sum = qs.reduce(function(s,q){ return s+q.level; }, 0);
-    return Math.round((sum / (qs.length*5)) * 100);
-  }
-  function overallMastery(){
-    if(DB.questions.length===0) return 0;
-    var sum = DB.questions.reduce(function(s,q){ return s+q.level; }, 0);
-    return Math.round((sum / (DB.questions.length*5)) * 100);
+  function overallMastery(list){
+    list = list || DB.subjectB;
+    if(!list.length) return 0;
+    return Math.round(list.reduce(function(s,q){ return s + getProgress(q.id).level; }, 0) / (list.length*5) * 100);
   }
 
+  /* ============ Utility ============ */
   /* ============ Utility ============ */
   function el(tag, attrs, children){
     var e = document.createElement(tag);
     attrs = attrs || {};
     Object.keys(attrs).forEach(function(k){
+      if(attrs[k]===null || attrs[k]===undefined) return;
       if(k==="class") e.className = attrs[k];
       else if(k==="html") e.innerHTML = attrs[k];
       else if(k.indexOf("on")===0 && typeof attrs[k]==="function") e.addEventListener(k.slice(2), attrs[k]);
@@ -833,13 +719,13 @@
     var firstInput = node.querySelector("input[type=text], textarea");
     if(firstInput) setTimeout(function(){ firstInput.focus(); }, 30);
   }
-  function confirmModal(title, desc, onConfirm){
+  function confirmModal(title, desc, onConfirm, label, soft){
     var box = el("div", { class:"modal-box" }, [
       el("h3", {}, [title]),
       el("p", { class:"modal-desc" }, [desc]),
       el("div", { class:"modal-actions" }, [
         el("button", { class:"btn btn-ghost", onclick: closeModal }, ["キャンセル"]),
-        el("button", { class:"btn btn-danger", onclick: function(){ closeModal(); onConfirm(); } }, ["削除する"])
+        el("button", { class:"btn " + (soft ? "btn-primary" : "btn-danger"), onclick: function(){ closeModal(); onConfirm(); } }, [label || "削除する"])
       ])
     ]);
     openModal(box);
@@ -863,86 +749,78 @@
     ]);
     openModal(box);
   }
-  function questionFormModal(deckId, existing){
-    var isEdit = !!existing;
-    var qInput = el("textarea", { rows:"3", placeholder:"問題文を入力" }, []);
-    qInput.value = existing ? existing.question : "";
-    var choiceInputs = [], radios = [], choiceRows = [];
-    for(var i=0;i<4;i++){
-      (function(i){
-        var radio = el("input", { type:"radio", name:"correct-choice" });
-        radio.checked = existing ? existing.correctIndex===i : i===0;
-        var ci = el("input", { type:"text", placeholder:"選択肢 " + (i+1) });
-        ci.value = existing ? (existing.choices[i]||"") : "";
-        radios.push(radio); choiceInputs.push(ci);
-        choiceRows.push(el("div", { class:"choice-row" }, [radio, ci]));
-      })(i);
-    }
-    var expInput = el("textarea", { rows:"2", placeholder:"（任意）解説・補足メモ" }, []);
-    expInput.value = existing ? existing.explanation : "";
-    function submit(){
-      var question = qInput.value.trim();
-      var choices = choiceInputs.map(function(c){ return c.value.trim(); });
-      if(!question){ qInput.style.borderColor = "var(--red)"; return; }
-      if(choices.some(function(c){ return !c; })){ choiceInputs.forEach(function(c){ if(!c.value.trim()) c.style.borderColor = "var(--red)"; }); return; }
-      var correctIndex = 0;
-      radios.forEach(function(r,idx){ if(r.checked) correctIndex = idx; });
-      var data = { question: question, choices: choices, correctIndex: correctIndex, explanation: expInput.value.trim() };
-      var p = isEdit ? updateQuestion(existing.id, data) : addQuestion(deckId, data);
-      p.then(function(){
-        toast(isEdit ? "問題を更新しました" : "問題を追加しました", "success");
-        closeModal(); renderRoute();
-      }).catch(function(){});
-    }
-    var box = el("div", { class:"modal-box" }, [
-      el("h3", {}, [isEdit ? "問題を編集" : "問題を追加"]),
-      el("label", { class:"field-label" }, ["問題文"]), qInput,
-      el("label", { class:"field-label" }, ["選択肢（左のラジオボタンで正解を選択）"]),
-      el("div", {}, choiceRows),
-      el("label", { class:"field-label" }, ["解説メモ（任意）"]), expInput,
-      el("div", { class:"modal-actions" }, [
-        el("button", { class:"btn btn-ghost", onclick: closeModal }, ["キャンセル"]),
-        el("button", { class:"btn btn-primary", onclick: submit }, [isEdit ? "更新する" : "追加する"])
-      ])
-    ]);
-    openModal(box);
-  }
 
-  /* ---------- Subject B (トレース問題) ---------- */
-  var sbLineState = { id: null, index: 0 };
+  /* ---------- 学習（問題一覧） ---------- */
+  var sbQueue = null;          // 「今日の復習」などの連続学習 { ids, pos, label }
+  var listFilter = "all";      // all | weak | due | new | g:<出典名>
+
+  function startQueue(ids, label){
+    if(!ids.length){ toast("対象の問題がありません"); return; }
+    sbQueue = { ids: ids.slice(), pos: 0, label: label };
+    sbState.id = null;
+    setRoute("subjectb:" + ids[0]);
+  }
+  function leaveStudy(){ sbQueue = null; setRoute("subjectb"); }
 
   function viewSubjectBList(){
     var wrap = el("div", {}, []);
-    wrap.appendChild(el("div", { class:"section-title" }, ["科目B対策：トレース問題", el("span",{class:"count"},["("+DB.subjectB.length+"問)"])]));
-    wrap.appendChild(el("div", { style:"font-size:12px;color:var(--ink-soft);margin-bottom:14px;line-height:1.6;" }, [
-      "擬似言語の問題文と、右側の変数メモ欄をセットで登録できます。ノートを使わずにスマホ上でトレースの練習ができます。"
+    var all = orderedProblems();
+    wrap.appendChild(el("div", { class:"section-title" }, ["学習：科目Bトレース問題", el("span",{class:"count"},["("+all.length+"問)"])]));
+    wrap.appendChild(el("div", { style:"font-size:12px;color:var(--ink-soft);margin-bottom:12px;line-height:1.6;" }, [
+      "問題文をタップして1行ずつ追いかけ、変数メモを使ってトレースの練習ができます。"
     ]));
+
+    // 絞り込みチップ
+    var groups = [];
+    all.forEach(function(s){ var g = groupOf(s.title); if(groups.indexOf(g)<0) groups.push(g); });
+    var chips = el("div", { class:"chips" }, []);
+    function chip(key, label){
+      chips.appendChild(el("button", { class:"chip" + (listFilter===key ? " on" : ""), onclick: function(){ listFilter = key; renderRoute(); } }, [label]));
+    }
+    chip("all", "すべて");
+    chip("weak", "苦手 " + weakSubjectB().length);
+    chip("due", "復習日 " + dueSubjectB().length);
+    chip("new", "未学習 " + newSubjectB().length);
+    groups.forEach(function(g){ chip("g:"+g, g.replace("IPA公開問題 ","").replace("IPAサンプル問題","サンプル")); });
+    wrap.appendChild(chips);
+
+    var list = all.filter(function(s){
+      var p = getProgress(s.id);
+      if(listFilter==="weak") return isWeak(p);
+      if(listFilter==="due") return isDue(p);
+      if(listFilter==="new") return p.seenCount===0;
+      if(listFilter.indexOf("g:")===0) return groupOf(s.title)===listFilter.slice(2);
+      return true;
+    });
+
     var card = el("div", { class:"card" }, []);
     card.appendChild(el("div", { class:"toolbar", style:"margin-top:0;margin-bottom:14px;" }, [
       el("button", { class:"btn btn-primary btn-sm", onclick: function(){ subjectBFormModal(null); } }, ["＋ 問題を追加"]),
+      list.length ? el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ startQueue(list.map(function(s){ return s.id; }), "連続学習"); } }, ["▶ この一覧を順に解く"]) : null,
       el("button", { class:"btn btn-ghost btn-sm", onclick: startImportSubjectB }, ["📥 インポート"]),
       el("button", { class:"btn btn-ghost btn-sm", onclick: exportSubjectB }, ["📤 エクスポート"])
-    ]));
-    if(DB.subjectB.length===0){
-      card.appendChild(el("div", { class:"empty-state" }, [ el("div",{class:"glyph"},["🧮"]), el("p",{},["まだ問題がありません。「＋問題を追加」から登録しましょう。"]) ]));
+    ].filter(Boolean)));
+    if(list.length===0){
+      card.appendChild(el("div", { class:"empty-state" }, [ el("div",{class:"glyph"},["🧮"]), el("p",{},[all.length ? "この条件に合う問題はありません。" : "まだ問題がありません。「＋問題を追加」から登録しましょう。"]) ]));
     } else {
-      DB.subjectB.slice().sort(function(a,b){ return b.createdAt-a.createdAt; }).forEach(function(s){
+      list.forEach(function(s){
+        var p = getProgress(s.id);
         var firstLine = (s.questionText||"").split("\n")[0] || "";
         var dots = el("div", { class:"level-dots" }, []);
-        for(var i=0;i<5;i++) dots.appendChild(el("i", { class: i<s.level ? "on" : "" }, []));
+        for(var i=0;i<5;i++) dots.appendChild(el("i", { class: i<p.level ? "on" : "" }, []));
         var item = el("div", { class:"sb-item" }, [
-          el("div", { class:"sb-title" }, [s.title || "（無題の問題）"]),
+          el("div", { class:"sb-title" }, [s.title || "（無題の問題）", (isWeak(p) ? el("span",{class:"badge weak"},["苦手"]) : null), (isDue(p) ? el("span",{class:"badge due"},["復習日"]) : null)].filter(Boolean)),
           el("div", { class:"sb-preview" }, [firstLine]),
           dots,
           el("div", { class:"sb-actions" }, [
-            el("button", { class:"btn btn-primary btn-sm", onclick: function(ev){ ev.stopPropagation(); setRoute("subjectb:"+s.id); } }, ["学習する"]),
+            el("button", { class:"btn btn-primary btn-sm", onclick: function(ev){ ev.stopPropagation(); sbQueue = null; setRoute("subjectb:"+s.id); } }, ["学習する"]),
             el("button", { class:"btn btn-ghost btn-sm", onclick: function(ev){ ev.stopPropagation(); subjectBFormModal(s); } }, ["編集"]),
             el("button", { class:"btn btn-danger btn-sm", onclick: function(ev){ ev.stopPropagation();
-              confirmModal("問題を削除しますか？", "「"+(s.title||"無題の問題")+"」を削除します。", function(){ deleteSubjectB(s.id).then(function(){ toast("削除しました","success"); renderRoute(); }); });
+              confirmModal("問題を削除しますか？", "「"+(s.title||"無題の問題")+"」を削除します。（この端末の問題データから消えます）", function(){ deleteSubjectB(s.id).then(function(){ toast("削除しました","success"); renderRoute(); }); });
             } }, ["削除"])
           ])
         ]);
-        item.addEventListener("click", function(){ setRoute("subjectb:"+s.id); });
+        item.addEventListener("click", function(){ sbQueue = null; setRoute("subjectb:"+s.id); });
         card.appendChild(item);
       });
     }
@@ -1108,7 +986,7 @@
       var n = (item && Array.isArray(item.choices)) ? item.choices.length : 4;
       var prev = sbState;
       sbState = {
-        id:id, lineIndex:0, answered:false, selected:null,
+        id:id, lineIndex:0, answered:false, selected:null, shownAt: Date.now(),
         order: shuffle(Array.from({length:n}, function(_,i){ return i; })),
         hl: sbLoadHL(id), mode: prev.mode || "line", memoOpen: !!prev.memoOpen, nativeKb: !!prev.nativeKb
       };
@@ -1129,7 +1007,7 @@
     var item = getSubjectB(id); if(!item) return;
     sbState.answered = true; sbState.selected = origIdx;
     var correct = origIdx === item.correctIndex;
-    var p = bumpProgress(id, correct);
+    var p = bumpProgress(id, correct, Math.round((Date.now() - (sbState.shownAt||Date.now()))/1000));
     item.level = p.level; item.seenCount = p.seenCount; item.correctCount = p.correctCount; item.wrongCount = p.wrongCount;
     sbRerender();
   }
@@ -1156,7 +1034,7 @@
 
   function viewSubjectBStudy(id){
     var item = getSubjectB(id);
-    if(!item){ setRoute("subjectb"); return el("div"); }
+    if(!item){ sbQueue = null; setRoute("subjectb"); return el("div"); }
     sbResetIfNeeded(id);
     var lines = item.questionText.split("\n");
     var hl = sbState.hl;
@@ -1166,13 +1044,14 @@
     coloredBlocks.forEach(function(b){ lanes = Math.max(lanes, Math.min(b.depth, 4) + 1); });
 
     var wrap = el("div", {}, []);
-    wrap.appendChild(el("button", { class:"btn btn-ghost btn-sm", style:"margin-bottom:12px;", onclick: function(){ setRoute("subjectb"); } }, ["← 一覧へ戻る"]));
+    wrap.appendChild(el("button", { class:"btn btn-ghost btn-sm", style:"margin-bottom:12px;", onclick: function(){ if(sbQueue){ sbQueue = null; setRoute("dashboard"); } else leaveStudy(); } }, [sbQueue ? "← 中断してホームへ" : "← 一覧へ戻る"]));
     var titleDots = el("div", { class:"level-dots" }, []);
     for(var di=0; di<5; di++) titleDots.appendChild(el("i", { class: di<item.level ? "on" : "" }, []));
     wrap.appendChild(el("div", { class:"deck-header" }, [
       el("h2", { style:"font-size:17px;" }, [item.title || "（無題の問題）"]),
-      titleDots
-    ]));
+      titleDots,
+      (sbQueue && sbQueue.ids[sbQueue.pos]===id) ? el("div", { class:"streak-chip", style:"margin-top:8px;display:inline-block;" }, [sbQueue.label + " " + (sbQueue.pos+1) + " / " + sbQueue.ids.length]) : null
+    ].filter(Boolean)));
 
     /* ---------- 問題文（全幅表示） ---------- */
     function modeBtn(mode, label){
@@ -1180,7 +1059,10 @@
     }
     var bar = el("div", { class:"sb-bar" }, [
       el("div", { class:"sb-bar-row" }, [
-        el("span", { class:"sb-bar-title" }, ["問題文 " + (sbState.lineIndex+1) + " / " + lines.length]),
+        el("div", { class:"sb-bar-left" }, [
+          el("span", { class:"sb-bar-title" }, ["問題文 " + (sbState.lineIndex+1) + " / " + lines.length]),
+          el("span", { class:"sb-bar-sub" }, ["▲▼で ◀（しおり）を1行ずつ移動 →"])
+        ]),
         el("div", { class:"sb-bar-actions" }, [
           el("button", { class:"sb-iconbtn", onclick: function(){ sbState.lineIndex = Math.max(0, sbState.lineIndex-1); sbRerender(); } }, ["▲"]),
           el("button", { class:"sb-iconbtn", onclick: function(){ sbState.lineIndex = Math.min(lines.length-1, sbState.lineIndex+1); sbRerender(); } }, ["▼"]),
@@ -1307,17 +1189,29 @@
     wrap.appendChild(quizCard);
 
     /* ---------- 前後の問題への移動 ---------- */
-    var ordered = DB.subjectB.slice().sort(function(a,b){ return b.createdAt-a.createdAt; });
-    var curIdx = ordered.findIndex(function(x){ return x.id===id; });
-    var prevItem = curIdx>0 ? ordered[curIdx-1] : null;
-    var nextItem = curIdx>=0 && curIdx<ordered.length-1 ? ordered[curIdx+1] : null;
-    wrap.appendChild(el("div", { class:"sb-nav" }, [
-      prevItem ? el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ setRoute("subjectb:"+prevItem.id); } }, ["← 前の問題"]) : el("span", {}, []),
-      el("button", { class:"btn btn-danger btn-sm", onclick: function(){
-        confirmModal("問題を削除しますか？", "「"+(item.title||"無題の問題")+"」を削除します。", function(){ deleteSubjectB(id).then(function(){ toast("削除しました","success"); setRoute("subjectb"); }); });
-      } }, ["削除"]),
-      nextItem ? el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ setRoute("subjectb:"+nextItem.id); } }, ["次の問題 →"]) : el("span", {}, [])
-    ]));
+    var qs = (sbQueue && sbQueue.ids[sbQueue.pos]===id) ? sbQueue : null;
+    if(qs){
+      var hasNext = qs.pos < qs.ids.length-1;
+      wrap.appendChild(el("div", { class:"sb-nav" }, [
+        qs.pos>0 ? el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ qs.pos--; sbState.id = null; setRoute("subjectb:"+qs.ids[qs.pos]); } }, ["← 前へ"]) : el("span", {}, []),
+        el("button", { class:"btn btn-primary btn-sm", onclick: function(){
+          if(hasNext){ qs.pos++; sbState.id = null; setRoute("subjectb:"+qs.ids[qs.pos]); }
+          else { sbQueue = null; toast("おつかれさまでした！「" + qs.label + "」を終えました","success"); setRoute("dashboard"); }
+        } }, [hasNext ? "次の問題へ（残り " + (qs.ids.length-qs.pos-1) + "）→" : "終了してホームへ"])
+      ]));
+    } else {
+      var ordered = orderedProblems();
+      var curIdx = ordered.findIndex(function(x){ return x.id===id; });
+      var prevItem = curIdx>0 ? ordered[curIdx-1] : null;
+      var nextItem = curIdx>=0 && curIdx<ordered.length-1 ? ordered[curIdx+1] : null;
+      wrap.appendChild(el("div", { class:"sb-nav" }, [
+        prevItem ? el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ setRoute("subjectb:"+prevItem.id); } }, ["← 前の問題"]) : el("span", {}, []),
+        el("button", { class:"btn btn-danger btn-sm", onclick: function(){
+          confirmModal("問題を削除しますか？", "「"+(item.title||"無題の問題")+"」を削除します。", function(){ deleteSubjectB(id).then(function(){ toast("削除しました","success"); setRoute("subjectb"); }); });
+        } }, ["削除"]),
+        nextItem ? el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ setRoute("subjectb:"+nextItem.id); } }, ["次の問題 →"]) : el("span", {}, [])
+      ]));
+    }
 
     /* ---------- 変数メモ（画面下部のシート） ---------- */
     if(sbState.memoOpen){
@@ -1410,6 +1304,48 @@
   }
   function rankChip(label){ return el("div", { class:"rank-chip rank-" + label }, [label]); }
 
+  /* ---- グラフ（SVGを自前で描画。外部ライブラリ不要） ---- */
+  function svgLineChart(points, labels){
+    var W=320, H=170, L=30, R=10, T=12, B=26;
+    var iw=W-L-R, ih=H-T-B;
+    function X(i){ return L + (points.length===1 ? iw/2 : i*iw/(points.length-1)); }
+    function Y(v){ return T + ih - (v/100)*ih; }
+    var g = "";
+    [0,50,100].forEach(function(v){
+      g += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#DCE6F2" stroke-width="1"/>';
+      g += '<text x="'+(L-5)+'" y="'+(Y(v)+3.5)+'" font-size="9.5" text-anchor="end" fill="#93A5C0">'+v+'%</text>';
+    });
+    var line = points.map(function(v,i){ return X(i).toFixed(1)+","+Y(v).toFixed(1); }).join(" ");
+    var area = "M"+X(0).toFixed(1)+","+Y(0)+" L"+line.replace(/ /g," L")+" L"+X(points.length-1).toFixed(1)+","+Y(0)+" Z";
+    g += '<path d="'+area+'" fill="#3E7BFA" fill-opacity="0.10"/>';
+    g += '<polyline points="'+line+'" fill="none" stroke="#3E7BFA" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+    // 3回移動平均
+    if(points.length>=3){
+      var ma = points.map(function(_,i){ var a=Math.max(0,i-2), sl=points.slice(a,i+1); return sl.reduce(function(x,y){return x+y;},0)/sl.length; });
+      g += '<polyline points="'+ma.map(function(v,i){ return X(i).toFixed(1)+","+Y(v).toFixed(1); }).join(" ")+'" fill="none" stroke="#E3A83B" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round"/>';
+    }
+    points.forEach(function(v,i){
+      g += '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3.6" fill="#fff" stroke="#3E7BFA" stroke-width="2"><title>'+labels[i]+'：'+v+'%</title></circle>';
+    });
+    g += '<text x="'+L+'" y="'+(H-8)+'" font-size="9.5" fill="#93A5C0">'+labels[0].split(" ")[0]+'</text>';
+    if(points.length>1) g += '<text x="'+(W-R)+'" y="'+(H-8)+'" font-size="9.5" text-anchor="end" fill="#93A5C0">'+labels[labels.length-1].split(" ")[0]+'</text>';
+    return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="正答率の推移">'+g+'</svg>';
+  }
+  function svgBarChart(vals, keys){
+    var W=320, H=150, L=28, R=8, T=12, B=24;
+    var iw=W-L-R, ih=H-T-B, max=Math.max(5, Math.max.apply(null, vals));
+    var bw = iw/vals.length;
+    var g = '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(T+ih)+'" y2="'+(T+ih)+'" stroke="#DCE6F2"/>';
+    g += '<text x="'+(L-5)+'" y="'+(T+4)+'" font-size="9.5" text-anchor="end" fill="#93A5C0">'+max+'</text><text x="'+(L-5)+'" y="'+(T+ih+3.5)+'" font-size="9.5" text-anchor="end" fill="#93A5C0">0</text>';
+    vals.forEach(function(v,i){
+      var h = (v/max)*ih, x = L + i*bw + bw*0.18, w = bw*0.64;
+      var isToday = i===vals.length-1;
+      g += '<rect x="'+x.toFixed(1)+'" y="'+(T+ih-h).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(h, v>0?2:0).toFixed(1)+'" rx="3" fill="'+(isToday?"#E3A83B":"#3E7BFA")+'"><title>'+keys[i]+'：'+v+'問</title></rect>';
+      if(i%2===(vals.length-1)%2) g += '<text x="'+(L+i*bw+bw/2).toFixed(1)+'" y="'+(H-8)+'" font-size="9" text-anchor="middle" fill="#93A5C0">'+(+keys[i].split("-")[2])+'</text>';
+    });
+    return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="日別の回答数">'+g+'</svg>';
+  }
+
   /* ============ Routing / Render ============ */
   function setRoute(r){ route = r; renderRoute(); window.scrollTo({top:0, behavior:"smooth"}); }
 
@@ -1418,10 +1354,6 @@
     var root = document.getElementById("view-root");
     root.innerHTML = "";
     if(route === "dashboard") root.appendChild(viewDashboard());
-    else if(route.indexOf("deck:")===0) root.appendChild(viewDeckDetail(route.slice(5)));
-    else if(route === "study-setup") root.appendChild(viewStudySetup());
-    else if(route === "study") root.appendChild(viewStudySession());
-    else if(route === "study-result") root.appendChild(viewStudyResult());
     else if(route === "account") root.appendChild(viewAccount());
     else if(route === "subjectb") root.appendChild(viewSubjectBList());
     else if(route.indexOf("subjectb:")===0) root.appendChild(viewSubjectBStudy(route.slice(9)));
@@ -1432,158 +1364,146 @@
     var bar = document.getElementById("bottom-nav");
     bar.innerHTML = "";
     var tabs = [
-      { key:"dashboard", icon:"🏠", label:"ホーム", match: function(){ return route==="dashboard" || route.indexOf("deck:")===0; } },
-      { key:"study-setup", icon:"📖", label:"学習", match: function(){ return route==="study-setup" || route==="study" || route==="study-result"; } },
-      { key:"subjectb", icon:"🧮", label:"科目B", match: function(){ return route==="subjectb" || route.indexOf("subjectb:")===0; } },
+      { key:"dashboard", icon:"🏠", label:"ホーム", match: function(){ return route==="dashboard"; } },
+      { key:"subjectb", icon:"📖", label:"学習", match: function(){ return route==="subjectb" || route.indexOf("subjectb:")===0; } },
       { key:"account", icon:"👤", label:"マイページ", match: function(){ return route==="account"; } }
     ];
     tabs.forEach(function(t){
       var active = t.match();
-      bar.appendChild(el("button", { class:"nav-btn" + (active?" active":""), onclick: function(){ setRoute(t.key); } }, [
+      bar.appendChild(el("button", { class:"nav-btn" + (active?" active":""), onclick: function(){ if(t.key!=="subjectb") sbQueue = null; setRoute(t.key); } }, [
         el("span", { class:"icon" }, [t.icon]),
         el("span", {}, [t.label])
       ]));
     });
   }
 
-  /* ---------- Dashboard ---------- */
+  /* ---------- ホーム ---------- */
+  function openAccount(tab, calKey){
+    acctTab = tab;
+    if(calKey){ var p = calKey.split("-"); calYear = +p[0]; calMonth = +p[1]-1; calSel = calKey; }
+    setRoute("account");
+  }
+
   function viewDashboard(){
     var wrap = el("div", {}, []);
-    wrap.appendChild(el("div", { class:"stat-row" }, [
-      el("div", { class:"stat-box" }, [ el("div",{class:"label"},["デッキ数"]), el("div",{class:"value"},[String(DB.decks.length)]) ]),
-      el("div", { class:"stat-box" }, [ el("div",{class:"label"},["問題総数"]), el("div",{class:"value"},[String(DB.questions.length)]) ]),
-      el("div", { class:"stat-box" }, [ el("div",{class:"label"},["習熟度"]), el("div",{class:"value"},[overallMastery()+"%"]) ])
+    var st = computeStreak(), daily = loadDaily();
+    var td = daily[dayKey()] || { n:0, c:0, t:0 };
+    var tdRank = dayRank(td);
+
+    // ① 今日の成績
+    var hero = el("div", { class:"today-card" }, []);
+    hero.appendChild(el("div", { class:"today-head" }, [
+      el("div", { class:"t" }, ["今日の学習"]),
+      el("div", { class:"streak-chip" }, ["🔥 連続 " + st.current + "日"])
     ]));
-    wrap.appendChild(el("div", { class:"section-title" }, ["デッキ一覧", el("span",{class:"count"},["(タップで管理)"])]));
-    wrap.appendChild(el("div", { style:"font-size:11px;color:var(--ink-faint);margin:-8px 0 12px;" }, [
-      supabaseReady ? "🌐 みんなで共有中：誰かが追加・編集した内容がリアルタイムで反映されます" : "📴 オフラインモード：この端末だけに保存されています"
+    hero.appendChild(el("div", { class:"hero-row" }, [
+      el("div", { class:"hero-stat" }, [ el("div",{class:"v"},[String(td.n)]), el("div",{class:"l"},["回答数"]) ]),
+      el("div", { class:"hero-stat" }, [ el("div",{class:"v"},[td.n ? Math.round(td.c/td.n*100)+"%" : "—"]), el("div",{class:"l"},["正答率"]) ]),
+      el("div", { class:"hero-stat" }, [ tdRank ? rankBadge(tdRank, 52) : el("div",{class:"v"},["—"]), el("div",{class:"l"},["今日のランク"]) ])
     ]));
-    var grid = el("div", { class:"deck-grid" }, []);
-    DB.decks.forEach(function(d){
-      var qs = deckQuestions(d.id);
-      var mastery = deckMastery(d.id);
-      grid.appendChild(el("div", { class:"deck-card", style:"--tab-color:"+d.color, onclick: function(){ setRoute("deck:"+d.id); } }, [
-        el("h3", {}, [d.name]),
-        el("div", { class:"meta" }, [qs.length + " 問"]),
-        el("div", { class:"mastery-bar" }, [ el("span", { style:"width:"+mastery+"%" }, []) ]),
-        el("div", { class:"pct" }, ["習熟度 " + mastery + "%"])
+    hero.appendChild(el("div", { style:"font-size:10.5px;color:var(--ink-faint);margin-top:8px;" }, ["ランクは3問以上解くと表示。正答率を重視し、解答の速さを補助的に加味しています（SSS〜D）。"]));
+    wrap.appendChild(hero);
+
+    // ② 今日のやること
+    var due = dueSubjectB(), weak = weakSubjectB(), fresh = newSubjectB();
+    var todo = el("div", { class:"today-card" }, []);
+    todo.appendChild(el("div", { class:"today-head" }, [ el("div", { class:"t" }, ["今日のやること"]) ]));
+    var lastId = lsGet(LAST_KEY, null), last = lastId ? getSubjectB(lastId) : null;
+    if(last){
+      todo.appendChild(el("div", { class:"resume-card" }, [
+        el("div", { class:"tx" }, ["前回の続き：" + (last.title || "無題の問題")]),
+        el("button", { class:"btn btn-primary btn-sm", onclick: function(){ sbQueue = null; setRoute("subjectb:"+last.id); } }, ["開く"])
+      ]));
+    }
+    function row(title, sub, btns){
+      todo.appendChild(el("div", { class:"todo-row" }, [ el("div", { class:"tx" }, [ el("div",{class:"tt"},[title]), el("div",{class:"ts"},[sub]) ]) ].concat(btns)));
+    }
+    row("🔁 今日の復習：" + due.length + "問", "忘れかけた頃に出題します（正解を重ねるほど間隔が空きます）", [
+      el("button", { class:"btn btn-primary btn-sm", disabled: due.length===0 ? "disabled" : null, onclick: function(){ startQueue(due.map(function(s){ return s.id; }), "今日の復習"); } }, ["始める"])
+    ]);
+    row("💪 苦手問題：" + weak.length + "問", "間違いが多い問題を自動で集めています", [
+      el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ openAccount("weak"); } }, ["一覧"]),
+      el("button", { class:"btn btn-primary btn-sm", disabled: weak.length===0 ? "disabled" : null, onclick: function(){ startQueue(weak.slice(0,20).map(function(s){ return s.id; }), "苦手特訓"); } }, ["特訓"])
+    ]);
+    row("🆕 未学習：" + fresh.length + "問", "まだ解いていない問題を10問ずつ順に解きます", [
+      el("button", { class:"btn btn-primary btn-sm", disabled: fresh.length===0 ? "disabled" : null, onclick: function(){ startQueue(fresh.slice(0,10).map(function(s){ return s.id; }), "未学習"); } }, ["始める"])
+    ]);
+    wrap.appendChild(todo);
+
+    // ③ 直近7日
+    var weekCard = el("div", { class:"card", style:"margin-bottom:16px;" }, []);
+    weekCard.appendChild(el("div", { class:"section-title" }, ["直近7日の学習"]));
+    var strip = el("div", { class:"week-strip" }, []);
+    var DOW = ["日","月","火","水","木","金","土"];
+    for(var i=6;i>=0;i--){
+      (function(i){
+        var ts = Date.now() - i*86400000, key = dayKey(ts), n = (daily[key]||{n:0}).n;
+        var lv = n===0 ? "" : (n<5 ? " l1" : (n<15 ? " l2" : (n<30 ? " l3" : " l4")));
+        strip.appendChild(el("button", { class:"week-cell" + (i===0?" today":""), onclick: function(){ openAccount("calendar", key); } }, [
+          el("span", { class:"dw" }, [DOW[new Date(ts).getDay()]]),
+          el("span", { class:"dot" + lv }, [n>0 ? String(n) : ""]),
+          el("span", { class:"dd" }, [String(new Date(ts).getDate())])
+        ]));
+      })(i);
+    }
+    weekCard.appendChild(strip);
+    weekCard.appendChild(el("div", { class:"chart-note" }, ["丸の数字は回答数。タップするとカレンダーで詳細が見られます。"]));
+    wrap.appendChild(weekCard);
+
+    // ④ 習熟度
+    var mast = el("div", { class:"card", style:"margin-bottom:16px;" }, []);
+    mast.appendChild(el("div", { class:"section-title" }, ["習熟度", el("span",{class:"count"},["(全" + DB.subjectB.length + "問)"])]));
+    var total = overallMastery();
+    mast.appendChild(el("div", { class:"grp-row" }, [
+      el("div", { class:"gn" }, [el("b",{},["全体"]), el("span",{},[total + "%"])]),
+      el("div", { class:"bar" }, [ el("span", { style:"width:" + total + "%" }) ])
+    ]));
+    var groups = [];
+    orderedProblems().forEach(function(s){ var g = groupOf(s.title); if(groups.indexOf(g)<0) groups.push(g); });
+    groups.forEach(function(g){
+      var items = DB.subjectB.filter(function(s){ return groupOf(s.title)===g; });
+      var m = overallMastery(items), seen = items.filter(function(s){ return getProgress(s.id).seenCount>0; }).length;
+      mast.appendChild(el("div", { class:"grp-row" }, [
+        el("div", { class:"gn" }, [el("b",{},[g]), el("span",{},[m + "%（" + seen + "/" + items.length + "問着手）"])]),
+        el("div", { class:"bar" }, [ el("span", { style:"width:" + m + "%" }) ])
       ]));
     });
-    grid.appendChild(el("div", { class:"deck-card-add", onclick: function(){
-      inputModal("新しいデッキを作成", "科目やカテゴリ名を入力してください", "例：英単語 Level1", "", function(name){
-        addDeck(name).then(function(d){ toast("デッキ「"+name+"」を作成しました", "success"); setRoute("deck:"+d.id); });
-      });
-    } }, [ el("div", { class:"plus" }, ["＋"]), "新しいデッキ" ]));
-    wrap.appendChild(grid);
+    wrap.appendChild(mast);
 
-    if(DB.decks.length===0){
-      if(supabaseReady && contentStatus==="loading"){
-        wrap.appendChild(el("div", { class:"empty-state" }, [
-          el("div",{class:"glyph"},["☁️"]),
-          el("p", {}, ["みんなの共有データを読み込み中…"])
-        ]));
-      } else {
-        wrap.appendChild(el("div", { class:"empty-state" }, [
-          el("div",{class:"glyph"},["🗂️"]),
-          el("p", {}, ["まだデッキがありません。上の「＋新しいデッキ」から作成しましょう。"])
-        ]));
-      }
+    // ⑤ 最近の回答
+    var recent = loadAttempts().slice(-5).reverse();
+    if(recent.length){
+      var rc = el("div", { class:"card" }, []);
+      rc.appendChild(el("div", { class:"section-title" }, ["最近の回答"]));
+      recent.forEach(function(a){ rc.appendChild(attemptRow(a)); });
+      rc.appendChild(el("button", { class:"btn btn-ghost btn-sm", style:"margin-top:10px;", onclick: function(){ openAccount("records"); } }, ["すべての履歴を見る"]));
+      wrap.appendChild(rc);
     }
-
-    var dataCard = el("div", { class:"card", style:"margin-top:18px;" }, []);
-    dataCard.appendChild(el("div", { class:"section-title" }, ["データ管理"]));
-    dataCard.appendChild(el("div", { class:"toolbar" }, [
-      el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ startImport(null); } }, ["📥 全体インポート"]),
-      el("button", { class:"btn btn-ghost btn-sm", onclick: exportAll }, ["📤 全体エクスポート"])
-    ]));
-    wrap.appendChild(dataCard);
     return wrap;
   }
 
-  /* ---------- Deck detail ---------- */
-  function viewDeckDetail(deckId){
-    var deck = getDeck(deckId);
-    if(!deck){ setRoute("dashboard"); return el("div"); }
-    var qs = deckQuestions(deckId);
-    var wrap = el("div", {}, []);
-    wrap.appendChild(el("button", { class:"btn btn-ghost btn-sm", style:"margin-bottom:14px;", onclick: function(){ setRoute("dashboard"); } }, ["← ホームへ戻る"]));
-    var header = el("div", { class:"deck-header" }, [
-      el("h2", {}, [deck.name]),
-      el("div", { class:"sub" }, [qs.length + " 問 ・ 習熟度 " + deckMastery(deckId) + "%"]),
-      el("div", { class:"toolbar" }, [
-        el("button", { class:"btn btn-ghost btn-sm", onclick: function(){
-          inputModal("デッキ名を編集", "", "デッキ名", deck.name, function(name){ renameDeck(deckId, name).then(function(){ toast("デッキ名を更新しました","success"); renderRoute(); }); });
-        } }, ["✏️ 名称変更"]),
-        el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ exportDeck(deckId); } }, ["📤 エクスポート"]),
-        el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ startImport(deckId); } }, ["📥 インポート"]),
-        el("button", { class:"btn btn-danger btn-sm", onclick: function(){
-          confirmModal("デッキを削除しますか？", "「"+deck.name+"」と、含まれる"+qs.length+"問がすべて削除されます。", function(){
-            deleteDeck(deckId).then(function(){ toast("デッキを削除しました","success"); setRoute("dashboard"); });
-          });
-        } }, ["🗑 削除"])
+  function attemptRow(a){
+    var d = new Date(a.at);
+    return el("div", { class:"history-item" }, [
+      el("div", { class:"att-mark " + (a.correct ? "ok" : "ng") }, [a.correct ? "○" : "×"]),
+      el("div", { class:"hi-main" }, [
+        el("div", { class:"hi-decks" }, [a.title || "（無題の問題）"]),
+        el("div", { class:"hi-meta" }, [(d.getMonth()+1) + "/" + d.getDate() + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + (a.sec ? " ・ 所要 " + fmtSec(a.sec) : "")])
       ])
     ]);
-    wrap.appendChild(header);
-
-    var card = el("div", { class:"card" }, []);
-    card.appendChild(el("div", { class:"section-title" }, ["問題一覧", el("span",{class:"count"},["("+qs.length+"問)"])]));
-    card.appendChild(el("button", { class:"btn btn-primary btn-sm", style:"margin-bottom:14px;", onclick: function(){ questionFormModal(deckId, null); } }, ["＋ 問題を追加"]));
-
-    if(qs.length===0){
-      card.appendChild(el("div", { class:"empty-state" }, [ el("div",{class:"glyph"},["📝"]), el("p", {}, ["問題がまだありません。追加するかJSONインポートしてください。"]) ]));
-    } else {
-      var list = el("div", { class:"qlist" }, []);
-      qs.slice().sort(function(a,b){ return b.createdAt-a.createdAt; }).forEach(function(q){
-        var dots = el("div", { class:"level-dots" }, []);
-        for(var i=0;i<5;i++) dots.appendChild(el("i", { class: i<q.level ? "on" : "" }, []));
-        list.appendChild(el("div", { class:"qrow" }, [
-          el("div", { class:"qtext" }, [ q.question, el("small", {}, ["正解: " + q.choices[q.correctIndex] + " ・ 出題 " + q.seenCount + "回"]) ]),
-          dots,
-          el("div", { class:"qactions" }, [
-            el("button", { class:"btn btn-ghost btn-sm", onclick: function(q){ return function(){ questionFormModal(deckId, q); }; }(q) }, ["編集"]),
-            el("button", { class:"btn btn-danger btn-sm", onclick: function(q){ return function(){
-              confirmModal("問題を削除しますか？", "「"+q.question+"」を削除します。", function(){ deleteQuestion(q.id).then(function(){ toast("問題を削除しました","success"); renderRoute(); }); });
-            }; }(q) }, ["削除"])
-          ])
-        ]));
-      });
-      card.appendChild(list);
-    }
-    wrap.appendChild(card);
-    return wrap;
   }
 
   /* ---------- Import / Export ---------- */
-  function exportDeck(deckId){
-    var deck = getDeck(deckId);
-    var qs = deckQuestions(deckId).map(function(q){ return { question:q.question, choices:q.choices, correctIndex:q.correctIndex, explanation:q.explanation }; });
-    downloadJSON({ deck: deck.name, questions: qs }, deck.name.replace(/[\\/:*?"<>|]/g,"_") + ".json");
-    toast("エクスポートしました","success");
-  }
-  function exportAll(){
-    var plain = {
-      decks: DB.decks.map(function(d){ return { id:d.id, name:d.name, color:d.color }; }),
-      questions: DB.questions.map(function(q){ return { deckId:q.deckId, question:q.question, choices:q.choices, correctIndex:q.correctIndex, explanation:q.explanation }; })
-    };
-    downloadJSON(plain, "flashcard_db_export.json");
-    toast("全データをエクスポートしました","success");
-  }
   function exportSubjectB(){
-    var plain = DB.subjectB.map(function(s){ return { title:s.title, questionText:s.questionText, choices:s.choices, correctIndex:s.correctIndex, explanation:s.explanation }; });
-    downloadJSON({ subjectB: plain }, "subjectb_export.json");
+    downloadJSON({ subjectB: DB.subjectB.map(function(s){ return { title:s.title, questionText:s.questionText, choices:s.choices, correctIndex:s.correctIndex, explanation:s.explanation }; }) }, "subjectb_export.json");
     toast("エクスポートしました","success");
   }
-  function startImport(deckId){ fileImportTarget = deckId; var input = document.getElementById("file-input"); input.value = ""; input.click(); }
-  function startImportSubjectB(){ fileImportTarget = "subjectb"; var input = document.getElementById("file-input"); input.value = ""; input.click(); }
+  function startImportSubjectB(){ var input = document.getElementById("file-input"); input.value = ""; input.click(); }
   document.getElementById("file-input").addEventListener("change", function(ev){
     var file = ev.target.files[0]; if(!file) return;
     var reader = new FileReader();
     reader.onload = function(){
-      try{
-        var data = JSON.parse(reader.result);
-        if(fileImportTarget === "subjectb") importSubjectBData(data);
-        else importData(data, fileImportTarget);
-      }
+      try{ importSubjectBData(JSON.parse(reader.result)); }
       catch(e){ toast("JSONの読み込みに失敗しました","error"); }
     };
     reader.readAsText(file);
@@ -1592,21 +1512,15 @@
     if(!item || !item.questionText) return null;
     var choices = Array.isArray(item.choices) ? item.choices.map(String) : ["","","",""];
     var ci = typeof item.correctIndex==="number" ? item.correctIndex : 0;
-    return {
-      title: item.title ? String(item.title) : "",
-      questionText: String(item.questionText),
-      choices: choices, correctIndex: ci,
-      explanation: item.explanation ? String(item.explanation) : ""
-    };
+    return { title: item.title ? String(item.title) : "", questionText: String(item.questionText), choices: choices, correctIndex: ci, explanation: item.explanation ? String(item.explanation) : "" };
   }
   function importSubjectBData(data){
     var list = Array.isArray(data) ? data : (Array.isArray(data.subjectB) ? data.subjectB : null);
-    if(!list){ toast("対応していない形式のJSONです","error"); return; }
+    if(!list){ toast("対応していない形式のJSONです（バックアップは「データ」タブから復元してください）","error"); return; }
     var items = list.map(normalizeSubjectBItem).filter(Boolean);
     if(items.length===0){ toast("インポートできる問題がありませんでした","error"); return; }
-    // 同じタイトルの問題が既にあれば、重複して増やさず内容を上書き更新する（修正版JSONの再取り込み用）
-    var added = 0, updated = 0;
-    var seenTitles = {};
+    // 同じタイトルの問題が既にあれば、重複して増やさず内容を上書き更新する
+    var added = 0, updated = 0, seenTitles = {};
     var tasks = items.map(function(n){
       var existing = (n.title && !seenTitles[n.title]) ? DB.subjectB.find(function(s){ return s.title === n.title; }) : null;
       if(n.title) seenTitles[n.title] = true;
@@ -1614,469 +1528,245 @@
       added++; return addSubjectB(n);
     });
     Promise.all(tasks).then(function(){
-      toast("科目B問題：" + added + " 件追加、" + updated + " 件更新しました","success");
+      toast("問題：" + added + " 件追加、" + updated + " 件更新しました","success");
       renderRoute();
-    }).catch(function(){ toast("インポート中にエラーが発生しました","error"); });
-  }
-  function normalizeQuestionItem(item){
-    if(!item || !item.question || !Array.isArray(item.choices) || item.choices.length!==4) return null;
-    var ci = typeof item.correctIndex==="number" ? item.correctIndex : 0;
-    return { question: String(item.question), choices: item.choices.map(String), correctIndex: ci, explanation: item.explanation ? String(item.explanation) : "" };
-  }
-  function importData(data, targetDeckId){
-    if(data && data.deck && Array.isArray(data.questions)){
-      var existing = DB.decks.find(function(d){ return d.name===data.deck; });
-      var deckPromise = targetDeckId ? Promise.resolve(targetDeckId)
-        : (existing ? Promise.resolve(existing.id) : addDeck(data.deck).then(function(d){ return d.id; }));
-      deckPromise.then(function(deckId){
-        var items = data.questions.map(normalizeQuestionItem).filter(Boolean);
-        return Promise.all(items.map(function(n){ return addQuestion(deckId, n); })).then(function(){
-          toast("インポート完了：問題 "+items.length+" 件を追加","success");
-          renderRoute();
-        });
-      }).catch(function(){ toast("インポート中にエラーが発生しました","error"); });
-    } else if(data && Array.isArray(data.decks) && Array.isArray(data.questions)){
-      var deckMapPromises = data.decks.map(function(d){
-        var ex = DB.decks.find(function(x){ return x.name===d.name; });
-        if(ex) return Promise.resolve({ origId:d.id, newId:ex.id, added:false });
-        return addDeck(d.name).then(function(nd){ return { origId:d.id, newId:nd.id, added:true }; });
-      });
-      Promise.all(deckMapPromises).then(function(mappings){
-        var idMap = {}, addedD = 0;
-        mappings.forEach(function(m){ idMap[m.origId] = m.newId; if(m.added) addedD++; });
-        var qTasks = data.questions.map(function(q){
-          var mapped = idMap[q.deckId]; if(!mapped) return null;
-          var n = normalizeQuestionItem(q); if(!n) return null;
-          return addQuestion(mapped, n);
-        }).filter(Boolean);
-        return Promise.all(qTasks).then(function(results){
-          toast("インポート完了：デッキ "+addedD+" 件、問題 "+results.length+" 件を追加","success");
-          renderRoute();
-        });
-      }).catch(function(){ toast("インポート中にエラーが発生しました","error"); });
-    } else if(Array.isArray(data)){
-      if(!targetDeckId){ toast("デッキ未指定の一覧はデッキ画面からインポートしてください","error"); return; }
-      var items2 = data.map(normalizeQuestionItem).filter(Boolean);
-      Promise.all(items2.map(function(n){ return addQuestion(targetDeckId, n); })).then(function(){
-        toast("インポート完了：問題 "+items2.length+" 件を追加","success");
-        renderRoute();
-      }).catch(function(){ toast("インポート中にエラーが発生しました","error"); });
-    } else { toast("対応していない形式のJSONです","error"); }
-  }
-
-  /* ---------- Study setup ---------- */
-  var setupSelectedDecks = null;
-  var setupMode = "priority";
-
-  function viewStudySetup(){
-    if(setupSelectedDecks===null){ setupSelectedDecks = {}; DB.decks.forEach(function(d){ setupSelectedDecks[d.id]=true; }); }
-    var wrap = el("div", {}, []);
-    wrap.appendChild(el("div", { class:"section-title" }, ["学習セットを作成"]));
-    if(DB.decks.length===0){
-      wrap.appendChild(el("div", { class:"empty-state" }, [
-        el("div",{class:"glyph"},["📚"]), el("p", {}, ["先にデッキと問題を作成してください。"]),
-        el("button", { class:"btn btn-primary btn-sm", style:"margin-top:10px;", onclick:function(){ setRoute("dashboard"); } }, ["デッキを作成する"])
-      ]));
-      return wrap;
-    }
-    var card = el("div", { class:"card" }, []);
-    card.appendChild(el("label", { class:"field-label" }, ["対象デッキ"]));
-    var list = el("div", { class:"deck-check-list" }, []);
-    DB.decks.forEach(function(d){
-      var qs = deckQuestions(d.id);
-      var cb = el("input", { type:"checkbox" });
-      cb.checked = !!setupSelectedDecks[d.id];
-      cb.addEventListener("change", function(){ setupSelectedDecks[d.id] = cb.checked; updateCountMax(); });
-      list.appendChild(el("label", { class:"deck-check" }, [ cb, el("span", { class:"dc-name" }, [d.name]), el("span", { class:"dc-count" }, [qs.length+"問"]) ]));
     });
-    card.appendChild(list);
-    card.appendChild(el("label", { class:"field-label" }, ["出題順"]));
-    var pillWrap = el("div", { class:"radio-pill-group" }, []);
-    pillWrap.appendChild(el("div", { class: "radio-pill" + (setupMode==="priority"?" active":""), onclick: function(){ setupMode="priority"; renderRoute(); } }, ["苦手優先"]));
-    pillWrap.appendChild(el("div", { class: "radio-pill" + (setupMode==="random"?" active":""), onclick: function(){ setupMode="random"; renderRoute(); } }, ["ランダム"]));
-    card.appendChild(pillWrap);
-    card.appendChild(el("label", { class:"field-label" }, ["出題数"]));
-    var countInput = el("input", { type:"number", min:"1" });
-    var maxAvail = availableCount();
-    countInput.value = maxAvail; countInput.id = "count-input";
-    card.appendChild(countInput);
-    card.appendChild(el("div", { style:"font-size:11px;color:var(--ink-faint);margin-top:6px;" }, ["選択中デッキの合計: " + maxAvail + " 問"]));
-    card.appendChild(el("button", { class:"btn btn-primary btn-block", style:"margin-top:20px;padding:14px;font-size:14.5px;", onclick: function(){
-      var count = parseInt(countInput.value,10) || maxAvail; startSession(count);
-    } }, ["学習を始める →"]));
-    wrap.appendChild(card);
-    return wrap;
-    function availableCount(){
-      var ids = Object.keys(setupSelectedDecks).filter(function(id){ return setupSelectedDecks[id]; });
-      return DB.questions.filter(function(q){ return ids.indexOf(q.deckId)>=0; }).length;
-    }
-    function updateCountMax(){
-      var ci = document.getElementById("count-input");
-      if(ci) ci.value = Math.min(parseInt(ci.value,10)||availableCount(), availableCount()) || availableCount();
-    }
   }
 
-  function startSession(count){
-    var ids = Object.keys(setupSelectedDecks).filter(function(id){ return setupSelectedDecks[id]; });
-    var pool = DB.questions.filter(function(q){ return ids.indexOf(q.deckId)>=0; });
-    if(pool.length===0){ toast("対象の問題がありません","error"); return; }
-    count = Math.max(1, Math.min(count, pool.length));
-    var queue = buildQueue(pool, count, setupMode);
-    var deckNames = ids.map(function(id){ var d=getDeck(id); return d ? d.name : ""; }).filter(Boolean);
-    session = {
-      queue: queue, index: 0, correct: 0, wrong: 0, missed: [], answered:false, currentOrder:null, selectedChoice:null,
-      deckNames: deckNames, questionTimes: [], shownAt: null,
-      cloudStatus: undefined, previousSession: null
-    };
-    setRoute("study");
-  }
-
-  function buildQueue(pool, count, mode){
-    if(mode==="random"){ return shuffle(pool).slice(0, count); }
-    var remaining = pool.map(function(q){ return { q:q, w: Math.max(1, 6-q.level) }; });
-    var result = [];
-    while(result.length < count && remaining.length){
-      var totalW = remaining.reduce(function(s,r){ return s+r.w; }, 0);
-      var r = Math.random()*totalW, acc=0, idx=0;
-      for(; idx<remaining.length; idx++){ acc += remaining[idx].w; if(r<=acc) break; }
-      if(idx>=remaining.length) idx = remaining.length-1;
-      result.push(remaining[idx].q); remaining.splice(idx,1);
-    }
-    return result;
-  }
-
-  /* ---------- Study session ---------- */
-  function viewStudySession(){
-    if(!session || session.index >= session.queue.length){ setRoute("study-result"); return el("div"); }
-    var q = session.queue[session.index];
-    var deck = getDeck(q.deckId);
-    if(!session.currentOrder){
-      session.currentOrder = shuffle([0,1,2,3]);
-      session.answered = false; session.selectedChoice = null;
-      session.shownAt = Date.now();
-    }
-    var wrap = el("div", {}, []);
-    var pct = Math.round((session.index/session.queue.length)*100);
-    wrap.appendChild(el("div", { class:"study-progress" }, [
-      el("div", { class:"progress-track" }, [ el("span", { style:"width:"+pct+"%" }, []) ]),
-      el("div", { class:"progress-label" }, [(session.index+1) + " / " + session.queue.length])
-    ]));
-    var card = el("div", { class:"study-card", style:"--tab-color:"+(deck?deck.color:"#3E7BFA") }, []);
-    card.appendChild(el("span", { class:"deck-badge" }, [deck ? deck.name : ""]));
-    card.appendChild(el("div", { class:"qtext" }, [q.question]));
-    var choicesWrap = el("div", { class:"choices" }, []);
-    session.currentOrder.forEach(function(origIdx, displayIdx){
-      var btn = el("button", { class:"choice-btn" }, [ el("span", { class:"num" }, [String(displayIdx+1)]), el("span", {}, [q.choices[origIdx]]) ]);
-      btn.disabled = session.answered;
-      if(session.answered){
-        if(origIdx === q.correctIndex) btn.classList.add("correct");
-        else if(origIdx === session.selectedChoice) btn.classList.add("wrong");
-        else btn.classList.add("dim");
-      }
-      btn.addEventListener("click", function(){ selectAnswer(origIdx); });
-      choicesWrap.appendChild(btn);
-    });
-    card.appendChild(choicesWrap);
-    if(session.answered){
-      var isCorrect = session.selectedChoice === q.correctIndex;
-      var fb = el("div", { class:"feedback-bar " + (isCorrect?"correct":"wrong") }, [ el("div", { class:"fb-title" }, [isCorrect ? "○ 正解！" : "× 不正解"]) ]);
-      if(!isCorrect) fb.appendChild(el("div", {}, ["正解: " + q.choices[q.correctIndex]]));
-      if(q.explanation) fb.appendChild(el("div", { class:"fb-exp" }, [q.explanation]));
-      card.appendChild(fb);
-    }
-    wrap.appendChild(card);
-    var footer = el("div", { class:"study-footer" }, []);
-    footer.appendChild(el("button", { class:"btn btn-ghost btn-sm", onclick: function(){
-      confirmModal("学習を中断しますか？", "ここまでの回答結果は保存されています。", function(){ session=null; setRoute("study-setup"); });
-    } }, ["✕ 中断する"]));
-    if(session.answered){
-      footer.appendChild(el("button", { class:"btn btn-primary", onclick: nextQuestion }, [ session.index+1 >= session.queue.length ? "結果を見る →" : "次の問題 →" ]));
-    } else {
-      footer.appendChild(el("div", { class:"kbd-hint" }, ["数字キー ", el("kbd",{},["1"]), "〜", el("kbd",{},["4"]), " で回答"]));
-    }
-    wrap.appendChild(footer);
-    return wrap;
-  }
-
-  function selectAnswer(origIdx){
-    if(!session || session.answered) return;
-    var q = session.queue[session.index];
-    session.answered = true; session.selectedChoice = origIdx;
-    var elapsed = Date.now() - (session.shownAt || Date.now());
-    session.questionTimes.push(elapsed);
-    var correct = origIdx === q.correctIndex;
-    var p = bumpProgress(q.id, correct);
-    q.level = p.level; q.seenCount = p.seenCount; q.correctCount = p.correctCount; q.wrongCount = p.wrongCount;
-    if(correct){ session.correct++; } else { session.wrong++; session.missed.push(q.id); }
-    renderRoute();
-  }
-  function nextQuestion(){
-    if(!session) return;
-    session.index++; session.currentOrder = null;
-    if(session.index >= session.queue.length) setRoute("study-result"); else setRoute("study");
-  }
-  function keyHandler(ev){
-    if(route!=="study" || !session) return;
-    if(!session.answered && ["1","2","3","4"].indexOf(ev.key)>=0){
-      var displayIdx = parseInt(ev.key,10)-1;
-      var origIdx = session.currentOrder[displayIdx];
-      if(origIdx!==undefined) selectAnswer(origIdx);
-    } else if(session.answered && (ev.key==="Enter" || ev.key===" ")){
-      ev.preventDefault(); nextQuestion();
-    } else if(ev.key==="Escape"){
-      confirmModal("学習を中断しますか？", "ここまでの回答結果は保存されています。", function(){ session=null; setRoute("study-setup"); });
-    }
-  }
-  document.addEventListener("keydown", keyHandler);
-
-  /* ---------- Cloud: session results (Supabase) ---------- */
-  function fetchRecentSessions(limitN){
-    if(!supabaseReady || !currentUser) return Promise.resolve([]);
-    return supabaseClient.from("session_results").select("*")
-      .eq("user_id", currentUser.id)
-      .order("created_at", { ascending:false }).limit(limitN||20)
-      .then(function(res){
-        if(res.error){ console.warn("fetchRecentSessions failed:", res.error); return []; }
-        return (res.data||[]).map(function(row){
-          return {
-            id: row.id, deckNames: row.deck_names||[], correct: row.correct, wrong: row.wrong,
-            total: row.total, accuracy: row.accuracy, avgSeconds: row.avg_seconds, rank: row.rank,
-            createdAt: row.created_at
-          };
-        });
-      })
-      .catch(function(err){ console.warn("fetchRecentSessions failed:", err); return []; });
-  }
-  function saveSessionResult(data){
-    if(!supabaseReady || !currentUser) return Promise.resolve(null);
-    return supabaseClient.from("session_results").insert({
-      user_id: currentUser.id,
-      deck_names: data.deckNames, correct: data.correct, wrong: data.wrong, total: data.total,
-      accuracy: data.accuracy, avg_seconds: data.avgSeconds, rank: data.rank
-    }).then(function(res){ if(res.error) throw res.error; return res; });
-  }
-
-  /* ---------- Study result ---------- */
-  function viewStudyResult(){
-    if(!session){ setRoute("dashboard"); return el("div"); }
-    var total = session.queue.length;
-    session.total = total;
-    session.accuracy = total ? Math.round((session.correct/total)*100) : 0;
-    var timeSum = session.questionTimes.reduce(function(s,t){ return s+t; }, 0);
-    session.avgSeconds = session.questionTimes.length ? (timeSum/session.questionTimes.length/1000) : 0;
-    var rankObj = computeRank(session.accuracy, session.avgSeconds);
-    session.rank = rankObj.label;
-
-    if(session.cloudStatus === undefined){
-      if(supabaseReady && currentUser){
-        session.cloudStatus = "loading";
-        fetchRecentSessions(1).then(function(prev){
-          session.previousSession = prev[0] || null;
-          return saveSessionResult({ deckNames: session.deckNames, correct: session.correct, wrong: session.wrong, total: session.total, accuracy: session.accuracy, avgSeconds: Math.round(session.avgSeconds*10)/10, rank: session.rank });
-        }).then(function(){ session.cloudStatus = "saved"; renderRoute(); })
-          .catch(function(err){ console.warn(err); session.cloudStatus = "error"; renderRoute(); });
-      } else {
-        session.cloudStatus = "guest";
-      }
-    }
-
-    var wrap = el("div", { class:"card" }, []);
-    wrap.appendChild(el("div", { class:"result-hero" }, [
-      rankBadge(session.rank, 88),
-      el("div", { class:"caption" }, ["正答率 " + session.accuracy + "% ・ 平均 " + session.avgSeconds.toFixed(1) + "秒/問"])
-    ]));
-    wrap.appendChild(el("div", { class:"result-summary-row" }, [
-      el("div", { class:"box ok" }, [ el("div",{class:"n"},[String(session.correct)]), el("div",{class:"l"},["正解"]) ]),
-      el("div", { class:"box ng" }, [ el("div",{class:"n"},[String(session.wrong)]), el("div",{class:"l"},["不正解"]) ]),
-      el("div", { class:"box" }, [ el("div",{class:"n"},[String(total)]), el("div",{class:"l"},["出題数"]) ])
-    ]));
-
-    var growth = el("div", { class:"growth-card" }, []);
-    if(session.cloudStatus === "guest"){
-      growth.appendChild(el("div", { style:"font-size:12.5px;color:var(--ink-soft);line-height:1.6;" }, [
-        "ログインすると成長記録とランク履歴を保存できます。"
-      ]));
-      growth.appendChild(el("button", { class:"btn btn-primary btn-sm", style:"margin-top:10px;", onclick: function(){ setRoute("account"); } }, ["ログイン / 新規登録"]));
-    } else if(session.cloudStatus === "loading"){
-      growth.appendChild(el("div", { style:"font-size:12.5px;color:var(--ink-faint);text-align:center;" }, ["記録を保存中…"]));
-    } else if(session.cloudStatus === "error"){
-      growth.appendChild(el("div", { style:"font-size:12.5px;color:var(--red);text-align:center;" }, ["記録の保存に失敗しました。Supabaseの設定をご確認ください。"]));
-    } else {
-      if(session.previousSession){
-        var prev = session.previousSession;
-        var deltaAcc = session.accuracy - prev.accuracy;
-        var prevIdx = RANK_ORDER.indexOf(prev.rank), curIdx = RANK_ORDER.indexOf(session.rank);
-        var arrow = deltaAcc>0 ? "↑" : (deltaAcc<0 ? "↓" : "→");
-        var deltaClass = deltaAcc>0 ? "up" : (deltaAcc<0 ? "down" : "flat");
-        growth.appendChild(el("div", { class:"section-title", style:"margin-bottom:0;" }, ["前回との比較"]));
-        growth.appendChild(el("div", { class:"growth-row" }, [
-          el("div", { class:"growth-side" }, [ el("div",{class:"g-label"},["前回"]), el("div",{class:"g-val"},[prev.accuracy+"%"]), rankChip(prev.rank||"D") ]),
-          el("div", { class:"growth-arrow" }, [arrow]),
-          el("div", { class:"growth-side" }, [ el("div",{class:"g-label"},["今回"]), el("div",{class:"g-val"},[session.accuracy+"%"]), rankChip(session.rank) ])
-        ]));
-        growth.appendChild(el("div", { class:"growth-delta " + deltaClass }, [ (deltaAcc>0?"+":"") + deltaAcc + "ポイント" + (curIdx>prevIdx? "・ランクアップ！" : (curIdx<prevIdx? "・ランクダウン" : "")) ]));
-      } else {
-        growth.appendChild(el("div", { style:"font-size:12.5px;color:var(--ink-soft);text-align:center;" }, ["これが初めての記録です。次回から成長を比較できます！"]));
-      }
-    }
-    wrap.appendChild(growth);
-
-    if(session.missed.length){
-      var missedWrap = el("div", { class:"missed-list" }, []);
-      missedWrap.appendChild(el("div", { class:"section-title" }, ["間違えた問題"]));
-      session.missed.forEach(function(qid){
-        var q = DB.questions.find(function(x){ return x.id===qid; }); if(!q) return;
-        missedWrap.appendChild(el("div", { class:"missed-item" }, [ el("div", { class:"mq" }, [q.question]), el("div", { class:"ma" }, ["正解: " + q.choices[q.correctIndex]]) ]));
-      });
-      wrap.appendChild(missedWrap);
-    }
-
-    var actions = el("div", { class:"toolbar", style:"margin-top:20px;justify-content:center;" }, [
-      el("button", { class:"btn btn-ghost", onclick: function(){ session=null; setRoute("dashboard"); } }, ["ホームへ"]),
-      el("button", { class:"btn btn-primary", onclick: function(){ session=null; setRoute("study-setup"); } }, ["もう一度学習する"])
-    ]);
-    wrap.appendChild(actions);
-    return wrap;
-  }
-
-  /* ---------- Account view ---------- */
-  function friendlyAuthError(err){
-    var msg = (err && err.message) || "";
-    var rules = [
-      { test:/already registered|already exists/i, text:"このメールアドレスは既に登録されています。" },
-      { test:/invalid login credentials/i, text:"メールアドレスまたはパスワードが正しくありません。" },
-      { test:/password should be at least/i, text:"パスワードは6文字以上にしてください。" },
-      { test:/unable to validate email|invalid email/i, text:"メールアドレスの形式が正しくありません。" },
-      { test:/email not confirmed/i, text:"メールアドレスの確認が完了していません。届いた確認メールをご確認ください。" },
-      { test:/rate limit|too many requests/i, text:"試行回数が多すぎます。しばらく待ってから再試行してください。" }
-    ];
-    for(var i=0;i<rules.length;i++){ if(rules[i].test.test(msg)) return rules[i].text; }
-    return "エラーが発生しました（" + (msg || "不明なエラー") + "）";
-  }
+  /* ---------- マイページ（記録 / カレンダー / グラフ / 苦手 / データ） ---------- */
+  var acctTab = "records";
+  var calYear = new Date().getFullYear(), calMonth = new Date().getMonth(), calSel = null;
+  var histFilter = "all", histLimit = 30;
 
   function viewAccount(){
     var wrap = el("div", {}, []);
-    if(!supabaseReady){
-      wrap.appendChild(el("div", { class:"card" }, [
-        el("div", { class:"section-title" }, ["マイページ"]),
-        el("div", { class:"setup-banner" }, [
-          "クラウド機能（成長記録・ランク履歴）はまだ設定されていません。Supabaseプロジェクトを作成し、コード内の supabaseUrl / supabaseAnonKey を書き換えると有効になります。それまではデッキ・問題の管理と学習は通常通りご利用いただけます。"
-        ])
-      ]));
-      return wrap;
-    }
-    if(!currentUser){
-      wrap.appendChild(viewAuthForm());
-      return wrap;
-    }
-    wrap.appendChild(el("div", { class:"card" }, [
-      el("div", { class:"profile-row" }, [
-        el("div", {}, [ el("div", { style:"font-size:11px;color:var(--ink-faint);font-weight:700;" }, ["ログイン中"]), el("div", { class:"profile-email" }, [currentUser.email]) ]),
-        el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ supabaseClient.auth.signOut(); toast("ログアウトしました","success"); } }, ["ログアウト"])
-      ])
-    ]));
-
-    var histCard = el("div", { class:"card", style:"margin-top:14px;" }, []);
-    histCard.appendChild(el("div", { class:"section-title" }, ["学習履歴・成長記録"]));
-
-    if(accountHistoryStatus === "idle"){
-      accountHistoryStatus = "loading";
-      fetchRecentSessions(20).then(function(list){ accountHistory = list; accountHistoryStatus = "ready"; renderRoute(); })
-        .catch(function(){ accountHistoryStatus = "error"; renderRoute(); });
-    }
-
-    if(accountHistoryStatus === "loading"){
-      histCard.appendChild(el("div", { style:"font-size:12.5px;color:var(--ink-faint);text-align:center;padding:14px 0;" }, ["読み込み中…"]));
-    } else if(accountHistoryStatus === "error"){
-      histCard.appendChild(el("div", { style:"font-size:12.5px;color:var(--red);text-align:center;padding:14px 0;" }, ["履歴の取得に失敗しました。Supabaseのテーブル・RLSポリシー設定をご確認ください。"]));
-    } else if(accountHistory && accountHistory.length){
-      var totalSessions = accountHistory.length;
-      var avgAcc = Math.round(accountHistory.reduce(function(s,h){ return s+(h.accuracy||0); }, 0)/totalSessions);
-      var bestRankIdx = accountHistory.reduce(function(m,h){ var idx = RANK_ORDER.indexOf(h.rank); return Math.max(m, idx); }, 0);
-      histCard.appendChild(el("div", { class:"stat-row", style:"grid-template-columns:repeat(3,1fr);margin-bottom:16px;" }, [
-        el("div", { class:"stat-box" }, [ el("div",{class:"label"},["学習回数"]), el("div",{class:"value"},[String(totalSessions)]) ]),
-        el("div", { class:"stat-box" }, [ el("div",{class:"label"},["平均正答率"]), el("div",{class:"value"},[avgAcc+"%"]) ]),
-        el("div", { class:"stat-box" }, [ el("div",{class:"label"},["ベストランク"]), el("div",{class:"value"},[RANK_ORDER[bestRankIdx]]) ])
-      ]));
-      accountHistory.forEach(function(h){
-        var ts = h.createdAt ? new Date(h.createdAt).getTime() : Date.now();
-        histCard.appendChild(el("div", { class:"history-item" }, [
-          rankChip(h.rank || "D"),
-          el("div", { class:"hi-main" }, [
-            el("div", { class:"hi-decks" }, [(h.deckNames||[]).join("・") || "学習セット"]),
-            el("div", { class:"hi-meta" }, [formatDate(ts) + " ・ 正答率 " + h.accuracy + "% ・ 平均 " + (h.avgSeconds||0) + "秒/問"])
-          ])
-        ]));
-      });
-    } else {
-      histCard.appendChild(el("div", { class:"empty-state" }, [ el("div",{class:"glyph"},["📈"]), el("p",{},["まだ学習記録がありません。学習を終えると自動的に記録されます。"]) ]));
-    }
-    wrap.appendChild(histCard);
+    var tabs = el("div", { class:"acct-tabs" }, []);
+    [["records","記録"],["calendar","カレンダー"],["graph","グラフ"],["weak","苦手"],["data","データ"]].forEach(function(t){
+      tabs.appendChild(el("button", { class:"acct-tab" + (acctTab===t[0]?" active":""), onclick: function(){ acctTab = t[0]; renderRoute(); } }, [t[1]]));
+    });
+    wrap.appendChild(tabs);
+    if(acctTab==="calendar") wrap.appendChild(viewCalendarTab());
+    else if(acctTab==="graph") wrap.appendChild(viewGraphTab());
+    else if(acctTab==="weak") wrap.appendChild(viewWeakTab());
+    else if(acctTab==="data") wrap.appendChild(viewDataTab());
+    else wrap.appendChild(viewRecordsTab());
     return wrap;
   }
 
-  function viewAuthForm(){
-    var box = el("div", { class:"card" }, []);
-    box.appendChild(el("div", { class:"section-title" }, ["マイページ"]));
-    box.appendChild(el("ul", { class:"benefit-list" }, [
-      el("li", {}, ["📈 学習のたびに正答率・ランクを自動記録"]),
-      el("li", {}, ["🔁 前回との比較で成長度合いをすぐ確認"]),
-      el("li", {}, ["🔒 アカウントごとに履歴を完全に分離"])
+  function viewRecordsTab(){
+    var wrap = el("div", {}, []);
+    var st = computeStreak();
+    function box(l, v){ return el("div", { class:"stat-box" }, [ el("div",{class:"label"},[l]), el("div",{class:"value"},[v]) ]); }
+    wrap.appendChild(el("div", { class:"stat-row", style:"grid-template-columns:repeat(3,1fr);margin-bottom:10px;" }, [
+      box("🔥 連続日数", st.current+"日"), box("最長記録", st.best+"日"), box("学習した日", st.totalDays+"日")
     ]));
-    var tabs = el("div", { class:"auth-tabs" }, []);
-    var loginTab = el("button", { class:"auth-tab" + (authMode==="login"?" active":""), onclick: function(){ authMode="login"; authError=""; renderRoute(); } }, ["ログイン"]);
-    var signupTab = el("button", { class:"auth-tab" + (authMode==="signup"?" active":""), onclick: function(){ authMode="signup"; authError=""; renderRoute(); } }, ["新規登録"]);
-    tabs.appendChild(loginTab); tabs.appendChild(signupTab);
-    box.appendChild(tabs);
+    wrap.appendChild(el("div", { class:"stat-row", style:"grid-template-columns:repeat(3,1fr);margin-bottom:14px;" }, [
+      box("累計回答", String(st.totalAnswers)), box("累計正答率", st.totalAnswers ? st.accuracy+"%" : "—"), box("平均時間", st.totalAnswers ? fmtSec(st.avgSec) : "—")
+    ]));
 
-    var emailInput = el("input", { type:"email", placeholder:"メールアドレス" });
-    var passInput = el("input", { type:"password", placeholder:"パスワード（6文字以上）" });
-    box.appendChild(el("label", { class:"field-label" }, ["メールアドレス"]));
-    box.appendChild(emailInput);
-    box.appendChild(el("label", { class:"field-label" }, ["パスワード"]));
-    box.appendChild(passInput);
-
-    var confirmInput = null;
-    if(authMode==="signup"){
-      confirmInput = el("input", { type:"password", placeholder:"パスワード（確認）" });
-      box.appendChild(el("label", { class:"field-label" }, ["パスワード（確認）"]));
-      box.appendChild(confirmInput);
-    }
-
-    var errBox = null;
-    if(authError){ errBox = el("div", { class:"auth-error" }, [authError]); box.appendChild(errBox); }
-
-    function submit(){
-      var email = emailInput.value.trim();
-      var pass = passInput.value;
-      if(!email || !pass){ authError = "メールアドレスとパスワードを入力してください。"; renderRoute(); return; }
-      if(authMode==="signup"){
-        if(pass.length<6){ authError = "パスワードは6文字以上にしてください。"; renderRoute(); return; }
-        if(confirmInput && confirmInput.value !== pass){ authError = "パスワードが一致しません。"; renderRoute(); return; }
-        supabaseClient.auth.signUp({ email: email, password: pass }).then(function(res){
-          if(res.error){ authError = friendlyAuthError(res.error); renderRoute(); return; }
-          if(res.data && res.data.session){ toast("アカウントを作成しました","success"); }
-          else { toast("確認メールを送信しました。メール内のリンクから認証してください。","success"); }
-        });
-      } else {
-        supabaseClient.auth.signInWithPassword({ email: email, password: pass }).then(function(res){
-          if(res.error){ authError = friendlyAuthError(res.error); renderRoute(); return; }
-          toast("ログインしました","success");
-        });
+    var all = loadAttempts().slice().reverse();
+    var list = all.filter(function(a){ return histFilter==="all" || (histFilter==="ok" ? a.correct : !a.correct); });
+    var card = el("div", { class:"card" }, []);
+    card.appendChild(el("div", { class:"section-title" }, ["回答の履歴", el("span",{class:"count"},["(" + all.length + "件)"])]));
+    var chips = el("div", { class:"chips" }, []);
+    [["all","すべて"],["ok","○ 正解"],["ng","× 不正解"]].forEach(function(t){
+      chips.appendChild(el("button", { class:"chip" + (histFilter===t[0]?" on":""), onclick: function(){ histFilter = t[0]; histLimit = 30; renderRoute(); } }, [t[1]]));
+    });
+    card.appendChild(chips);
+    if(!list.length){
+      card.appendChild(el("div", { class:"empty-state" }, [ el("div",{class:"glyph"},["📈"]), el("p",{},["まだ記録がありません。問題を解くと自動的に記録されます。"]) ]));
+    } else {
+      list.slice(0, histLimit).forEach(function(a){ card.appendChild(attemptRow(a)); });
+      if(list.length > histLimit){
+        card.appendChild(el("button", { class:"btn btn-ghost btn-sm", style:"margin-top:10px;", onclick: function(){ histLimit += 50; renderRoute(); } }, ["もっと見る（残り " + (list.length-histLimit) + "件）"]));
       }
     }
-    box.appendChild(el("button", { class:"btn btn-primary btn-block", style:"margin-top:18px;padding:13px;", onclick: submit }, [authMode==="signup" ? "登録する" : "ログインする"]));
-    return box;
+    card.appendChild(el("div", { class:"chart-note" }, ["記録はこの端末のブラウザにだけ保存され、タブやアプリを閉じても残ります。"]));
+    wrap.appendChild(card);
+    return wrap;
+  }
+
+  function viewWeakTab(){
+    var wrap = el("div", {}, []);
+    var ws = weakSubjectB(), due = dueSubjectB();
+    var card = el("div", { class:"card" }, []);
+    card.appendChild(el("div", { class:"section-title" }, ["苦手問題", el("span",{class:"count"},["(自動集約・" + ws.length + "問)"])]));
+    card.appendChild(el("div", { style:"font-size:12px;color:var(--ink-soft);line-height:1.7;margin-bottom:12px;" }, [
+      "一度でも間違えて、まだレベルが低い（または直近で間違えた）問題を、苦手度の高い順に集めています。正解を重ねてレベルが上がると一覧から外れます。"
+    ]));
+    card.appendChild(el("div", { class:"toolbar", style:"margin-top:0;margin-bottom:14px;" }, [
+      el("button", { class:"btn btn-primary btn-sm", disabled: ws.length===0 ? "disabled" : null, onclick: function(){ startQueue(ws.slice(0,20).map(function(s){ return s.id; }), "苦手特訓"); } }, ["💪 苦手だけ解く（" + Math.min(20, ws.length) + "問）"]),
+      el("button", { class:"btn btn-ghost btn-sm", disabled: due.length===0 ? "disabled" : null, onclick: function(){ startQueue(due.map(function(s){ return s.id; }), "今日の復習"); } }, ["🔁 今日の復習（" + due.length + "問）"])
+    ]));
+    if(!ws.length){
+      card.appendChild(el("div", { class:"empty-state" }, [ el("div",{class:"glyph"},["🎉"]), el("p",{},["今は苦手な問題がありません。"]) ]));
+    }
+    ws.forEach(function(x){
+      var p = getProgress(x.id);
+      var dots = el("div", { class:"level-dots", style:"display:inline-flex;" }, []);
+      for(var i=0;i<5;i++) dots.appendChild(el("i", { class: i<p.level ? "on" : "" }, []));
+      card.appendChild(el("div", { class:"weak-item", style:"cursor:pointer;", onclick: function(){ sbQueue = null; setRoute("subjectb:"+x.id); } }, [
+        el("div", { class:"wq" }, [x.title || "（無題の問題）"]),
+        el("div", { class:"wm" }, [ el("span",{},["誤答 " + p.wrongCount + " / " + p.seenCount + "回"]), p.lastSec!==undefined ? el("span",{},["前回の所要 " + fmtSec(p.lastSec)]) : null, dots ].filter(Boolean))
+      ]));
+    });
+    wrap.appendChild(card);
+    return wrap;
+  }
+
+  function viewCalendarTab(){
+    var wrap = el("div", {}, []);
+    var daily = loadDaily(), attempts = loadAttempts();
+    var card = el("div", { class:"card" }, []);
+    function shift(n){ calMonth += n; if(calMonth<0){ calMonth=11; calYear--; } if(calMonth>11){ calMonth=0; calYear++; } calSel = null; renderRoute(); }
+    card.appendChild(el("div", { class:"cal-head" }, [
+      el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ shift(-1); } }, ["‹"]),
+      el("div", { class:"ym" }, [calYear + "年" + (calMonth+1) + "月"]),
+      el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ shift(1); } }, ["›"])
+    ]));
+    var grid = el("div", { class:"cal-grid" }, []);
+    ["日","月","火","水","木","金","土"].forEach(function(d,i){ grid.appendChild(el("div", { class:"cal-dow" + (i===0?" sun":(i===6?" sat":"")) }, [d])); });
+    var first = new Date(calYear, calMonth, 1).getDay(), days = new Date(calYear, calMonth+1, 0).getDate();
+    var todayKey = dayKey(), monthDays = 0, monthAnswers = 0;
+    for(var i=0;i<first;i++) grid.appendChild(el("div", { class:"cal-cell empty" }, []));
+    for(var d=1; d<=days; d++){
+      (function(d){
+        var key = calYear + "-" + pad2(calMonth+1) + "-" + pad2(d);
+        var e = daily[key], n = e ? e.n : 0;
+        if(n>0){ monthDays++; monthAnswers += n; }
+        var lv = n===0 ? "" : (n<5 ? " l1" : (n<15 ? " l2" : (n<30 ? " l3" : " l4")));
+        grid.appendChild(el("button", { class:"cal-cell" + lv + (key===todayKey?" today":"") + (key===calSel?" sel":""), onclick: function(){ calSel = (calSel===key ? null : key); renderRoute(); } }, [
+          String(d), n>0 ? el("span",{class:"n"},[String(n)]) : null
+        ].filter(Boolean)));
+      })(d);
+    }
+    card.appendChild(grid);
+    var legend = el("div", { class:"cal-legend" }, ["少"]);
+    ["#D6E6FE","#A9C8FC","#6F9FF8","#3E7BFA"].forEach(function(c){ legend.appendChild(el("i", { style:"background:"+c })); });
+    legend.appendChild(document.createTextNode("多（1日の回答数）"));
+    card.appendChild(legend);
+    card.appendChild(el("div", { style:"font-size:12.5px;font-weight:700;color:var(--ink-soft);margin-top:12px;" }, [(calMonth+1) + "月の学習：" + monthDays + "日 ／ " + monthAnswers + "問"]));
+    if(calSel){
+      var e2 = daily[calSel] || { n:0, c:0 };
+      var parts = calSel.split("-");
+      var box = el("div", { class:"day-detail" }, []);
+      box.appendChild(el("div", { style:"font-weight:800;display:flex;align-items:center;gap:8px;" }, [(+parts[1]) + "月" + (+parts[2]) + "日", dayRank(e2) ? rankChip(dayRank(e2)) : null].filter(Boolean)));
+      if(e2.n>0){
+        box.appendChild(el("div", {}, ["回答 " + e2.n + "問 ／ 正解 " + e2.c + "問（正答率 " + Math.round(e2.c/e2.n*100) + "%）" + (e2.t ? " ／ 平均 " + fmtSec(Math.round(e2.t/e2.n)) : "")]));
+        attempts.filter(function(a){ return dayKey(a.at)===calSel; }).reverse().slice(0,40).forEach(function(a){ box.appendChild(attemptRow(a)); });
+      } else {
+        box.appendChild(el("div", { style:"color:var(--ink-faint);" }, ["この日の学習記録はありません"]));
+      }
+      card.appendChild(box);
+    }
+    wrap.appendChild(card);
+    return wrap;
+  }
+
+
+  function viewGraphTab(){
+    var wrap = el("div", {}, []);
+    var daily = loadDaily();
+    var days = Object.keys(daily).filter(function(k){ return daily[k].n>0; }).sort().slice(-30);
+    var c1 = el("div", { class:"card" }, []);
+    c1.appendChild(el("div", { class:"section-title" }, ["日別の正答率", el("span",{class:"count"},["(直近" + days.length + "日)"])]));
+    if(days.length < 2){
+      c1.appendChild(el("div", { class:"empty-state", style:"padding:24px 8px;" }, [ el("div",{class:"glyph"},["📈"]), el("p",{},["2日以上学習するとグラフが表示されます。"]) ]));
+    } else {
+      var pts = days.map(function(k){ return Math.round(daily[k].c/daily[k].n*100); });
+      var labels = days.map(function(k){ var p = k.split("-"); return (+p[1]) + "/" + (+p[2]); });
+      var box = el("div", { class:"chart-box" }, []);
+      box.innerHTML = svgLineChart(pts, labels);
+      c1.appendChild(box);
+      function avg(a){ return a.length ? Math.round(a.reduce(function(s,v){ return s+v; },0)/a.length) : 0; }
+      var half = Math.floor(pts.length/2), a1 = avg(pts.slice(0,half)), a2 = avg(pts.slice(half));
+      c1.appendChild(el("div", { class:"chart-note" }, ["青線：その日の正答率　黄色の点線：3日移動平均（ブレをならした傾向）"]));
+      c1.appendChild(el("div", { class:"chart-note", style:"font-weight:700;color:var(--ink-soft);" }, ["前半の平均 " + a1 + "% → 後半の平均 " + a2 + "%（" + (a2-a1 >= 0 ? "+" : "") + (a2-a1) + "ポイント）"]));
+    }
+    wrap.appendChild(c1);
+
+    var keys = [], vals = [];
+    for(var i=13;i>=0;i--){ var k = dayKey(Date.now() - i*86400000); keys.push(k); vals.push((daily[k]||{n:0}).n); }
+    var c2 = el("div", { class:"card", style:"margin-top:14px;" }, []);
+    c2.appendChild(el("div", { class:"section-title" }, ["日別の回答数", el("span",{class:"count"},["(直近14日)"])]));
+    var box2 = el("div", { class:"chart-box" }, []); box2.innerHTML = svgBarChart(vals, keys);
+    c2.appendChild(box2);
+    c2.appendChild(el("div", { class:"chart-note" }, ["黄色の棒が今日です。14日間で合計 " + vals.reduce(function(a,b){return a+b;},0) + "問。"]));
+    wrap.appendChild(c2);
+
+    var counts = [0,0,0,0,0,0], total = 0;
+    DB.subjectB.forEach(function(q){ counts[Math.max(0,Math.min(5,getProgress(q.id).level||0))]++; total++; });
+    var c3 = el("div", { class:"card", style:"margin-top:14px;" }, []);
+    c3.appendChild(el("div", { class:"section-title" }, ["習熟レベルの分布", el("span",{class:"count"},["(全" + total + "問)"])]));
+    var lv = el("div", { class:"lv-bars" }, []);
+    counts.forEach(function(n,i){
+      lv.appendChild(el("div", { class:"lvr" }, [ el("span",{class:"lb"},["Lv" + i]), el("div",{class:"bar"},[ el("span",{ style:"width:" + (total? Math.round(n/total*100):0) + "%" }) ]), el("span",{class:"ct"},[String(n)]) ]));
+    });
+    c3.appendChild(lv);
+    c3.appendChild(el("div", { class:"chart-note" }, ["Lv0（未習得）から Lv5（定着）へ。正解で+1、不正解で−2。右に寄るほど覚えられています。"]));
+    wrap.appendChild(c3);
+    return wrap;
+  }
+
+  function viewDataTab(){
+    var wrap = el("div", {}, []);
+    var bk = el("div", { class:"card" }, []);
+    bk.appendChild(el("div", { class:"section-title" }, ["バックアップ・復元"]));
+    bk.appendChild(el("div", { style:"font-size:12px;color:var(--ink-soft);line-height:1.7;" }, [
+      "このアプリのデータはすべてこの端末のブラウザに保存されています。問題・習熟度・履歴・カレンダー・メモ／色分けをJSONファイルに保存できます。機種変更やブラウザのデータ消去に備えて、ときどき保存しておくと安心です。復元は今のデータと合算されます（上書きで消えることはありません）。"
+    ]));
+    var fi = el("input", { type:"file", accept:".json,application/json", style:"display:none" });
+    fi.addEventListener("change", function(){
+      var f = fi.files && fi.files[0]; if(!f) return;
+      var r = new FileReader();
+      r.onload = function(){
+        try{ var n = restoreBackup(JSON.parse(r.result)); toast("復元しました（問題 " + n + " 件を追加）","success"); renderRoute(); }
+        catch(e){ toast("復元に失敗しました：" + e.message, "error"); }
+      };
+      r.readAsText(f);
+    });
+    bk.appendChild(el("div", { class:"toolbar" }, [
+      el("button", { class:"btn btn-primary btn-sm", onclick: function(){ downloadJSON(buildBackup(), "monoxerX_backup_" + dayKey() + ".json"); toast("バックアップを保存しました","success"); } }, ["📤 バックアップを保存"]),
+      el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ fi.value=""; fi.click(); } }, ["📥 復元する"]),
+      fi
+    ]));
+    wrap.appendChild(bk);
+
+    var tools = el("div", { class:"card", style:"margin-top:14px;" }, []);
+    tools.appendChild(el("div", { class:"section-title" }, ["問題データの管理"]));
+    tools.appendChild(el("div", { style:"font-size:12px;color:var(--ink-soft);line-height:1.7;" }, [
+      "同梱のIPA公開問題（サンプル20問＋令和5〜7年）を再度取り込みます。削除した問題の復元や、内容の更新に使えます（同じタイトルの問題は上書きされます。習熟度や履歴は消えません）。"
+    ]));
+    tools.appendChild(el("div", { class:"toolbar" }, [
+      el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ var r = restoreSeed(); toast("同梱の問題：" + r.added + " 件追加、" + r.updated + " 件更新しました","success"); renderRoute(); } }, ["🔄 同梱の問題を復元・更新"]),
+      el("button", { class:"btn btn-ghost btn-sm", onclick: startImportSubjectB }, ["📥 問題JSONをインポート"])
+    ]));
+    wrap.appendChild(tools);
+
+    var danger = el("div", { class:"card", style:"margin-top:14px;" }, []);
+    danger.appendChild(el("div", { class:"section-title" }, ["データの削除"]));
+    danger.appendChild(el("div", { class:"toolbar", style:"margin-top:0;" }, [
+      el("button", { class:"btn btn-danger btn-sm", onclick: function(){
+        confirmModal("回答の履歴を削除しますか？", "回答の履歴一覧だけが消えます（習熟度・カレンダーの学習日数は残ります）。", function(){ saveAttempts([]); toast("履歴を削除しました","success"); renderRoute(); });
+      } }, ["履歴だけ削除"]),
+      el("button", { class:"btn btn-danger btn-sm", onclick: function(){
+        confirmModal("すべてのデータを初期化しますか？", "この端末の問題・習熟度・履歴・カレンダー・メモがすべて消え、同梱の問題だけの初期状態に戻ります。元に戻せません。先にバックアップの保存をおすすめします。", function(){
+          try{
+            var rm = [];
+            for(var i=0;i<localStorage.length;i++){ var k = localStorage.key(i); if(k && (k.indexOf("sb_")===0 || k.indexOf("flashcard_")===0 || k.indexOf("monoxerx_")===0)) rm.push(k); }
+            rm.forEach(function(k){ localStorage.removeItem(k); });
+          }catch(e){}
+          progressMap = {}; seedInitial(); toast("初期化しました","success"); renderRoute();
+        }, "初期化する");
+      } }, ["すべて初期化"])
+    ]));
+    wrap.appendChild(danger);
+    return wrap;
   }
 
   /* ============ Init ============ */
-  renderRoute(); // 読み込み中でも先に画面の骨組みを表示
-  if(supabaseReady){
-    fetchAllContent().then(function(){ setupRealtime(); renderRoute(); });
-  } else {
-    DB = loadLocalContent();
-    renderRoute();
-  }
+  loadContent();
+  renderRoute();
 })();
 </script>
 </body>

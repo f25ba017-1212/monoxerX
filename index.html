@@ -8,6 +8,7 @@
 <!-- headタグの中に追記 -->
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.js" defer onerror="void 0"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
@@ -423,6 +424,11 @@
   .grp-row .gn b{ font-weight:800; } .grp-row .gn span{ color: var(--ink-faint); font-weight:700; font-size:11px; }
   .grp-row .bar{ height:10px; background: var(--surface-tint); border-radius:99px; overflow:hidden; }
   .grp-row .bar span{ display:block; height:100%; background: var(--blue); border-radius:99px; }
+  .cloud-panel{ background: var(--surface-soft, #f4f8fd); border:1px solid var(--line); border-radius:12px; padding:9px 12px; margin-bottom:12px; }
+  .cloud-line{ font-size:12px; font-weight:700; color: var(--ink-soft); }
+  .cloud-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .cloud-teacher{ margin-top:8px; font-size:12px; color: var(--ink-soft); }
+  .cloud-teacher summary{ cursor:pointer; font-weight:700; }
   .chips{ display:flex; flex-wrap:wrap; gap:6px; padding-bottom:2px; margin-bottom:10px; }
   .chip{ flex:0 0 auto; border:1px solid var(--line); background: var(--surface); color: var(--ink-soft); font-family:inherit; font-weight:700; font-size:12px; padding:6px 12px; border-radius:99px; cursor:pointer; white-space:nowrap; }
   .chip.on{ background: var(--blue); color:#fff; border-color: var(--blue); }
@@ -471,6 +477,11 @@
   /* ============================================================
      科目B学習アプリ（すべてこの端末のlocalStorageに保存。ログイン・クラウド不要）
   ============================================================ */
+  /* ---- クラウド配信の設定（ここ1か所だけ。falseにすると今までと完全に同じ動き） ---- */
+  var CLOUD_SYNC_ENABLED = true;
+  var SUPABASE_URL = "https://ntpicjohzsldfzogwjyo.supabase.co";
+  var SUPABASE_ANON_KEY = "sb_publishable_jvT5qQzUaNuc6dkhP2Rixw_LZYVD_8t";   // 公開用キーのみ（service_roleは使わない）
+
   var DB_KEY = "monoxerx_sb_v2";               // 問題データ
   var PROGRESS_KEY = "flashcard_progress_v1";  // 習熟度（問題IDごと）
   var DAILY_KEY = "flashcard_daily_v1";        // 日別 { "2026-12-03": {n:回答数, c:正解数, t:合計秒} }
@@ -1612,10 +1623,10 @@
     renderBottomNav();
     var root = document.getElementById("view-root");
     root.innerHTML = "";
-    if(route === "dashboard") root.appendChild(viewDashboard());
+    if(route === "dashboard"){ root.appendChild(viewDashboard()); if(CLOUD_SYNC_ENABLED) root.insertBefore(cloudPanel(false), root.firstChild); }
     else if(route === "account") root.appendChild(viewAccount());
     else if(route === "session-result") root.appendChild(viewSessionResult());
-    else if(route === "subjectb") root.appendChild(viewSubjectBList());
+    else if(route === "subjectb"){ root.appendChild(viewSubjectBList()); if(CLOUD_SYNC_ENABLED) root.insertBefore(cloudPanel(true), root.firstChild); }
     else if(route.indexOf("subjectb:")===0) root.appendChild(viewSubjectBStudy(route.slice(9)));
     else root.appendChild(viewDashboard());
   }
@@ -2064,9 +2075,172 @@
     return wrap;
   }
 
+  /* ============ クラウド配信（追加機能・既存の動きは変えません） ============ */
+  var cloud = { status: CLOUD_SYNC_ENABLED ? "connecting" : "off", count: 0, teacher: null, client: null, rows: null, busy: false };
+  function cloudMsg(){
+    if(!CLOUD_SYNC_ENABLED) return "";
+    if(cloud.teacher) return "☁️ クラウド：先生ログイン中（" + cloud.teacher + "）・共有問題 " + cloud.count + "件";
+    if(cloud.status==="online") return "☁️ クラウド：つながっています（共有問題 " + cloud.count + "件）";
+    if(cloud.status==="connecting") return "☁️ クラウド：接続中…";
+    return "☁️ クラウド：オフライン（端末の問題だけで動いています）";
+  }
+  function cloudRefreshView(){ if(route==="subjectb" || route==="dashboard") renderRoute(); }
+  function withTimeout(promise, ms){
+    return Promise.race([ promise, new Promise(function(_, rej){ setTimeout(function(){ rej(new Error("timeout")); }, ms); }) ]);
+  }
+  function cloudValidRow(r){
+    return r && typeof r.id==="string" && typeof r.question_text==="string" && r.question_text &&
+      Array.isArray(r.choices) && r.choices.length>=2 && r.choices.length<=10 &&
+      typeof r.correct_index==="number" && r.correct_index>=0 && r.correct_index<r.choices.length;
+  }
+  /* 共有問題を読む（読み取りは anon のままでOK） */
+  function cloudFetch(){
+    return withTimeout(
+      cloud.client.from("shared_questions").select("id,title,question_text,choices,correct_index,explanation,updated_at").order("updated_at", { ascending:true }),
+      10000
+    ).then(function(res){
+      if(res.error) throw res.error;
+      cloud.rows = (res.data || []).filter(cloudValidRow);
+      cloud.count = cloud.rows.length;
+      cloud.status = "online";
+      return cloud.rows;
+    });
+  }
+  /* 端末に無い問題だけ追加（既にある問題は上書きしない＝習熟度・履歴を守る） */
+  function cloudNewRows(rows){
+    var ids = {}, titles = {};
+    DB.subjectB.forEach(function(s){ ids[s.id] = true; if(s.title) titles[s.title] = true; });
+    return rows.filter(function(r){ return !ids[r.id] && !(r.title && titles[r.title]); });
+  }
+  function cloudApplyImport(rows){
+    var base = Date.now();
+    rows.forEach(function(r, i){
+      if(getSubjectB(r.id)) return;
+      DB.subjectB.push(mapItem({ id:r.id, title:r.title||"", questionText:r.question_text, choices:r.choices.map(String), correctIndex:r.correct_index, explanation:r.explanation||"", createdAt: base+i }));
+    });
+    saveContent();
+  }
+  var CLOUD_CONFIRM_OVER = 50;
+  function cloudImport(manual){
+    if(!cloud.client){ if(manual) toast("クラウドに繋がっていません","error"); return Promise.resolve(); }
+    return cloudFetch().then(function(rows){
+      var fresh = cloudNewRows(rows);
+      cloudRefreshView();
+      if(!fresh.length){ if(manual) toast("新しい問題はありません","success"); return; }
+      function doIt(){ cloudApplyImport(fresh); toast("クラウドから " + fresh.length + " 件の問題を取り込みました","success"); renderRoute(); }
+      if(fresh.length > CLOUD_CONFIRM_OVER) confirmModal("クラウドの問題を取り込みますか？", "新しい問題が " + fresh.length + " 件あります。この端末に保存します。", doIt, "取り込む", true);
+      else doIt();
+    }).catch(function(){
+      cloud.status = "offline"; cloudRefreshView();
+      if(manual) toast("クラウドに繋がりませんでした","error");
+    });
+  }
+
+  /* ---- 先生ログイン ---- */
+  function cloudLoginModal(){
+    var em = el("input", { type:"email", placeholder:"先生のメールアドレス", autocomplete:"username" });
+    var pw = el("input", { type:"password", placeholder:"パスワード", autocomplete:"current-password" });
+    var msg = el("div", { style:"color:var(--red,#d33);font-size:12px;min-height:16px;margin-top:8px;" }, []);
+    function submit(){
+      msg.textContent = "ログイン中…";
+      withTimeout(cloud.client.auth.signInWithPassword({ email: em.value.trim(), password: pw.value }), 10000).then(function(res){
+        if(res.error){ msg.textContent = "ログインできませんでした（メールかパスワードを確認してください）"; return; }
+        cloud.teacher = (res.data && res.data.user && res.data.user.email) || "先生";
+        closeModal(); toast("先生としてログインしました","success"); cloudRefreshView();
+      }).catch(function(){ msg.textContent = "クラウドに繋がりませんでした"; });
+    }
+    pw.addEventListener("keydown", function(ev){ if(ev.key==="Enter"){ ev.preventDefault(); submit(); } });
+    openModal(el("div", { class:"modal-box" }, [
+      el("h3", {}, ["先生ログイン"]),
+      el("p", { class:"modal-desc" }, ["問題をクラウドに公開する先生だけが使います。生徒はログイン不要です。"]),
+      em, el("div", { style:"height:8px;" }, []), pw, msg,
+      el("div", { class:"modal-actions" }, [
+        el("button", { class:"btn btn-ghost", onclick: closeModal }, ["キャンセル"]),
+        el("button", { class:"btn btn-primary", onclick: submit }, ["ログイン"])
+      ])
+    ]));
+  }
+  function cloudLogout(){
+    if(!cloud.client) return;
+    cloud.client.auth.signOut().then(function(){ cloud.teacher = null; toast("ログアウトしました","success"); cloudRefreshView(); })
+      .catch(function(){ cloud.teacher = null; cloudRefreshView(); });
+  }
+
+  /* ---- 公開（先生のみ） ---- */
+  function cloudPublishRows(){
+    var seen = {}, rows = [], skipped = 0, who = cloud.teacher ? String(cloud.teacher).split("@")[0] : "先生";
+    DB.subjectB.forEach(function(s){
+      if(!s.title || seen[s.title] || !subjectBHasQuiz(s)){ skipped++; return; }
+      seen[s.title] = true;
+      rows.push({ id: hashId(s.title), title: s.title, question_text: s.questionText, choices: s.choices, correct_index: s.correctIndex, explanation: s.explanation || "", updated_by: who, updated_at: new Date().toISOString() });
+    });
+    return { rows: rows, skipped: skipped };
+  }
+  function cloudPublish(){
+    if(!cloud.client || !cloud.teacher){ toast("先にログインしてください","error"); return; }
+    if(cloud.busy) return;
+    cloudFetch().then(function(remote){
+      var have = {}; remote.forEach(function(r){ have[r.id] = true; });
+      var pub = cloudPublishRows();
+      var nNew = pub.rows.filter(function(r){ return !have[r.id]; }).length, nUpd = pub.rows.length - nNew;
+      if(!pub.rows.length){ toast("公開できる問題がありません（タイトルと選択肢が必要です）","error"); return; }
+      var desc = "この端末の問題 " + pub.rows.length + " 件を公開します。" + (remote.length ? "新規 " + nNew + " 件／上書き " + nUpd + " 件。" : "初めての公開です。") +
+                 (pub.skipped ? "（タイトルなし・選択肢なし・重複の " + pub.skipped + " 件は対象外）" : "");
+      confirmModal("クラウドに公開しますか？", desc, function(){
+        cloud.busy = true;
+        var chunks = [], i;
+        for(i=0;i<pub.rows.length;i+=100) chunks.push(pub.rows.slice(i,i+100));
+        chunks.reduce(function(p, c){ return p.then(function(){
+          return withTimeout(cloud.client.from("shared_questions").upsert(c, { onConflict:"id" }), 15000).then(function(res){ if(res.error) throw res.error; });
+        }); }, Promise.resolve()).then(function(){
+          cloud.busy = false; toast(nNew + " 件を公開しました、" + nUpd + " 件を更新しました","success"); return cloudFetch().then(cloudRefreshView);
+        }).catch(function(){ cloud.busy = false; toast("公開できませんでした（ログインや通信を確認してください）","error"); });
+      }, "公開する", true);
+    }).catch(function(){ cloud.status = "offline"; cloudRefreshView(); toast("クラウドに繋がりませんでした","error"); });
+  }
+
+  /* ---- 画面部品 ---- */
+  function cloudPanel(full){
+    if(!CLOUD_SYNC_ENABLED) return el("span", {}, []);
+    var box = el("div", { class:"cloud-panel" }, [ el("div", { class:"cloud-line" }, [cloudMsg()]) ]);
+    if(!full) return box;
+    var row = el("div", { class:"cloud-actions" }, [
+      el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ cloudImport(true); } }, ["⬇ クラウドの問題を取り込む"])
+    ]);
+    box.appendChild(row);
+    var teach = el("details", { class:"cloud-teacher" }, [ el("summary", {}, ["先生用（公開）"]) ]);
+    if(cloud.teacher){
+      teach.setAttribute("open", "open");
+      teach.appendChild(el("div", { class:"cloud-actions" }, [
+        el("button", { class:"btn btn-primary btn-sm", onclick: cloudPublish }, ["⬆ クラウドに公開"]),
+        el("button", { class:"btn btn-ghost btn-sm", onclick: cloudLogout }, ["ログアウト"])
+      ]));
+    } else {
+      teach.appendChild(el("div", { class:"cloud-actions" }, [
+        el("button", { class:"btn btn-primary btn-sm", disabled: "disabled" }, ["⬆ クラウドに公開（要ログイン）"]),
+        el("button", { class:"btn btn-ghost btn-sm", disabled: cloud.client ? null : "disabled", onclick: cloudLoginModal }, ["先生ログイン"])
+      ]));
+    }
+    box.appendChild(teach);
+    return box;
+  }
+
+  function cloudInit(){
+    if(!CLOUD_SYNC_ENABLED) return;
+    try{
+      if(!window.supabase || !window.supabase.createClient) throw new Error("no sdk");
+      cloud.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }catch(e){ cloud.status = "offline"; cloudRefreshView(); return; }
+    cloud.client.auth.getSession().then(function(r){
+      var u = r && r.data && r.data.session && r.data.session.user;
+      if(u) cloud.teacher = u.email || "先生";
+    }).catch(function(){}).then(function(){ return cloudImport(false); });
+  }
+
   /* ============ Init ============ */
   loadContent();
   renderRoute();
+  window.addEventListener("load", function(){ try{ cloudInit(); }catch(e){} });
 })();
 </script>
 </body>

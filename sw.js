@@ -1,11 +1,10 @@
-const CACHE_NAME = 'monoxerx-cache-v2';
+const CACHE_NAME = 'monoxerx-cache-v3';
 const urlsToCache = [
   './',
   './index.html',
   './manifest.json'
 ];
 
-// インストール時：新しいservice workerをすぐ有効化の対象にする
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
@@ -13,7 +12,6 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// 有効化時：古いバージョンのキャッシュを削除し、すぐにページを制御下に置く
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
@@ -24,10 +22,11 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// フェッチ時：まずネットワークから最新を取得し、取得できたときだけキャッシュを更新。
-// オフライン時など取得できない場合のみキャッシュを使う（＝常に最新が優先される）
+// ネットワーク優先。Supabase(クラウド)への通信はキャッシュせず素通しにする
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.hostname.endsWith('supabase.co')) return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {

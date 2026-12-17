@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- MERGED BUILD 2026-12-17: クラウド配信版 (monoxer-cloud-build/index.html, 2247行) + まとめて追加 (bulk-add-build/index.html, +277行) = 2524行。GitHub未反映・未デプロイのファイル版。 -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
@@ -187,6 +188,16 @@
   .modal-box h3{ font-family: var(--font-display); font-size:17px; margin:0 0 4px; }
   .modal-box .modal-desc{ font-size:12.5px; color: var(--ink-faint); margin-bottom: 4px; }
   .modal-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+
+  /* ---------- 問題まとめて追加 ---------- */
+  .bulk-hint{ background: var(--surface-soft); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-family: var(--font-mono); font-size:11.5px; line-height:1.7; white-space:pre-wrap; margin:8px 0; color: var(--ink-soft); }
+  .bulk-textarea{ width:100%; font-family: var(--font-mono); font-size:13px; }
+  .bulk-item{ border-top:1px solid var(--line); padding:10px 2px; }
+  .bulk-title{ font-weight:700; font-size:13px; }
+  .bulk-meta{ font-size:12px; color: var(--ink-soft); margin-top:2px; }
+  .bulk-err{ font-size:12px; color: var(--red); margin-top:2px; font-weight:700; }
+  .bulk-warn{ font-size:12px; color: var(--gold); margin-top:2px; }
+  .bulk-ok{ font-size:12px; color: var(--green); margin-top:2px; }
   .choice-row{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
   .choice-row input[type=text]{ flex:1; }
   .choice-row input[type=radio]{ width:19px; height:19px; accent-color: var(--blue); flex-shrink:0; }
@@ -1005,6 +1016,7 @@
     var card = el("div", { class:"card" }, []);
     card.appendChild(el("div", { class:"toolbar", style:"margin-top:0;margin-bottom:14px;" }, [
       el("button", { class:"btn btn-primary btn-sm", onclick: function(){ subjectBFormModal(null); } }, ["＋ 問題を追加"]),
+      el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ subjectBBulkAddModal(""); } }, ["📋 まとめて追加"]),
       list.length ? el("button", { class:"btn btn-ghost btn-sm", onclick: function(){ startQueue(list.map(function(s){ return s.id; }), "連続学習"); } }, ["▶ この一覧を順に解く"]) : null,
       el("button", { class:"btn btn-ghost btn-sm", onclick: startImportSubjectB }, ["📥 インポート"]),
       el("button", { class:"btn btn-ghost btn-sm", onclick: exportSubjectB }, ["📤 エクスポート"])
@@ -1104,6 +1116,272 @@
     openModal(box);
   }
 
+
+  /* ============ 問題まとめて追加（テキスト貼り付け） ============ */
+  // 仕様: files/bulk-add-spec-2026-12-17.md §2.1・§2.2・§3
+  // 貼り付けテキストを解析し、確認画面を経て有効な問題だけ保存する。
+  // 保存には既存の addSubjectB / updateSubjectB を使う（JSONインポートと同じ扱い）。
+  // ==BULK-PARSER-START==
+  var BULK_KANA = ["ア","イ","ウ","エ","オ","カ","キ","ク","ケ","コ"];
+  var BULK_CHOICE_RE = /^([アイウエオカキクケコ])(?:[ \t　]+(.*))?$/;
+  var BULK_ANSWER_RE = /^答え[：:][ \t　]*([アイウエオカキクケコ])[ \t　。]*$/;
+  var BULK_EXP_RE = /^解説[：:][ \t　]*(.*)$/;
+  var BULK_PAGE_NUM_RE = /^[0-9０-９]+$/;
+  var BULK_TITLE_HINT_RE = /問[0-9０-９]|^(IPA|自作問題|令和|平成|サンプル|問題[0-9０-９])/;
+
+  function bulkIsQuestionStart(line){
+    // 問題文の開始とみなす行頭・文末（タイトルではない）。仕様 §2.1 の
+    // 「次の・関数・手続・〔 で始まる行など」に、疑問形の文末を加えたもの。
+    return /^(次の|関数|手続|〔|\[|○|◯)/.test(line)
+      || /どれか|どれが|どれですか/.test(line)
+      || /(か|ですか|ますか|さい|選べ|選びなさい|答えなさい)[。．？?]?$/.test(line);
+  }
+  function bulkParseChoiceLine(line){
+    var m = BULK_CHOICE_RE.exec(line);
+    if(!m) return null;
+    return { kana: m[1], text: (m[2] || "").trim() };
+  }
+
+  // 貼り付けテキストを1問ずつの構造に解析する。失敗した問題も黙って捨てず、
+  // errors に理由を入れて返す（レビュー画面で表示する）。
+  // 返す形: [{ title, questionText, choices:[文字列], choiceKana:[], correctIndex|null,
+  //   answerLetter|null, explanation, errors:[] }]
+  function bulkParseText(text){
+    var rawLines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+    var questions = [];
+    var cur = null;
+    var afterBlank = false;
+
+    function newQuestion(){
+      cur = { textLines: [], choices: [], answerLetter: null, expLines: [], state: "text" };
+      afterBlank = false;
+    }
+    function closeQuestion(){ if(cur) questions.push(cur); cur = null; }
+    newQuestion();
+
+    rawLines.forEach(function(raw){
+      var line = raw.replace(/[ \t　]+$/, ""); // 行末の空白を除去（行頭の字下げは残す）
+      var t = line.trim();
+      if(t === ""){
+        afterBlank = true;
+        if(cur && cur.state === "text") cur.textLines.push("");
+        else if(cur && cur.state === "expl") cur.expLines.push("");
+        return;
+      }
+      if(BULK_PAGE_NUM_RE.test(t)) return; // ページ番号だけの行は無視（PDFコピー対策）
+      var choice = bulkParseChoiceLine(t);
+      var ansM = BULK_ANSWER_RE.exec(t);
+      var expM = BULK_EXP_RE.exec(t);
+      var st = cur.state;
+
+      if(st === "text"){
+        if(choice){ cur.state = "choices"; cur.choices.push(choice); afterBlank = false; return; }
+        if(ansM){ cur.state = "answer"; cur.answerLetter = ansM[1]; afterBlank = false; return; }
+        if(expM){ cur.state = "expl"; if(expM[1]) cur.expLines.push(expM[1]); afterBlank = false; return; }
+        cur.textLines.push(line); afterBlank = false; return;
+      }
+      if(st === "choices"){
+        if(choice){
+          var idx = BULK_KANA.indexOf(choice.kana);
+          var maxIdx = -1;
+          cur.choices.forEach(function(c){ var i = BULK_KANA.indexOf(c.kana); if(i > maxIdx) maxIdx = i; });
+          if(idx <= maxIdx){
+            // 選択肢の並びが最初から始まった＝前の問題に答えが無く、次の問題の選択肢
+            closeQuestion(); newQuestion();
+            cur.state = "choices"; cur.choices.push(choice); afterBlank = false; return;
+          }
+          cur.choices.push(choice); afterBlank = false; return;
+        }
+        if(ansM){ cur.state = "answer"; cur.answerLetter = ansM[1]; afterBlank = false; return; }
+        if(expM){ cur.state = "expl"; if(expM[1]) cur.expLines.push(expM[1]); afterBlank = false; return; }
+        // 選択肢のあとの通常行＝次の問題の始まり（前の問題は答え無しで失敗する）
+        closeQuestion(); newQuestion();
+        cur.textLines.push(line); afterBlank = false; return;
+      }
+      if(st === "answer"){
+        if(expM){ cur.state = "expl"; if(expM[1]) cur.expLines.push(expM[1]); afterBlank = false; return; }
+        if(choice){ closeQuestion(); newQuestion(); cur.state = "choices"; cur.choices.push(choice); afterBlank = false; return; }
+        if(ansM){ closeQuestion(); newQuestion(); cur.state = "answer"; cur.answerLetter = ansM[1]; afterBlank = false; return; }
+        // 答えのあとの通常行＝次の問題の始まり
+        closeQuestion(); newQuestion();
+        cur.textLines.push(line); afterBlank = false; return;
+      }
+      // state === "expl"
+      if(choice){ closeQuestion(); newQuestion(); cur.state = "choices"; cur.choices.push(choice); afterBlank = false; return; }
+      if(ansM){ closeQuestion(); newQuestion(); cur.state = "answer"; cur.answerLetter = ansM[1]; afterBlank = false; return; }
+      if(expM){ if(expM[1]) cur.expLines.push(expM[1]); afterBlank = false; return; }
+      if(afterBlank && BULK_TITLE_HINT_RE.test(t)){
+        // 空行のあとのタイトルらしい行＝次の問題の始まり
+        closeQuestion(); newQuestion();
+        cur.textLines.push(line); afterBlank = false; return;
+      }
+      cur.expLines.push(line); afterBlank = false; return;
+    });
+    closeQuestion();
+
+    return questions.map(function(q){
+      var textLines = q.textLines.slice();
+      while(textLines.length && textLines[0].trim() === "") textLines.shift();
+      while(textLines.length && textLines[textLines.length - 1].trim() === "") textLines.pop();
+      var title = "";
+      if(textLines.length && !bulkIsQuestionStart(textLines[0].trim()) && !bulkParseChoiceLine(textLines[0].trim())){
+        title = textLines[0].trim();
+        textLines = textLines.slice(1);
+        while(textLines.length && textLines[0].trim() === "") textLines.shift();
+      }
+      var questionText = textLines.join("\n").trim();
+      var correctIndex = null;
+      if(q.answerLetter){
+        for(var i = 0; i < q.choices.length; i++){
+          if(q.choices[i].kana === q.answerLetter){ correctIndex = i; break; }
+        }
+      }
+      var item = {
+        title: title,
+        questionText: questionText,
+        choices: q.choices.map(function(c){ return c.text; }),
+        choiceKana: q.choices.map(function(c){ return c.kana; }),
+        correctIndex: correctIndex,
+        answerLetter: q.answerLetter,
+        explanation: q.expLines.join("\n").trim(),
+        errors: []
+      };
+      item.errors = bulkValidateQuestion(item);
+      return item;
+    }).filter(function(item){
+      // 何も書かれていない空のかたまりだけは捨てる（内容があるものは失敗でも残す）
+      return item.title !== "" || item.questionText !== "" || item.choices.length > 0 || item.answerLetter || item.explanation !== "";
+    });
+  }
+
+  // 仕様 §3 のバリデーション。失敗理由を集めて返す（黙って捨てない）。
+  function bulkValidateQuestion(item){
+    var errors = [];
+    if(!item.questionText) errors.push("問題文がありません");
+    if(item.choices.length < 2) errors.push("選択肢は2個以上必要です");
+    if(item.choices.length > 10) errors.push("選択肢は10個までです");
+    item.choices.forEach(function(c, i){
+      if(!c) errors.push("選択肢" + (item.choiceKana[i] || "") + "が空です");
+    });
+    if(!item.answerLetter) errors.push("答えが指定されていません");
+    else if(item.correctIndex === null || item.correctIndex === undefined) errors.push("答えが選択肢の数を超えています");
+    return errors;
+  }
+  // ==BULK-PARSER-END==
+
+  // ==BULK-UI-START==
+  // まとめて追加：貼り付けモーダル。text は戻ってきたときに貼り付け内容を残すため。
+  function subjectBBulkAddModal(initialText){
+    var ta = el("textarea", { rows: "12", placeholder: "ここに問題文を貼り付けてください", class: "bulk-textarea" }, []);
+    ta.value = initialText || "";
+    var hint = "タイトル（任意）\n問題文（複数行OK）\nア 選択肢1\nイ 選択肢2\nウ 選択肢3\nエ 選択肢4\n答え：ウ\n解説：解説文（任意）\n\n・1問は「答え：」までのかたまりです。問題と問題の間は空行を入れてください。\n・解説は「答え：」と同じかたまりに書いてください（空行を入れないでください）。\n・ページ番号だけの行は自動で無視されます。";
+    var box = el("div", { class: "modal-box" }, [
+      el("h3", {}, ["問題をまとめて追加"]),
+      el("p", { class: "modal-desc" }, ["WordやPDFからコピーした問題文を貼り付けるだけで、まとめて登録できます。"]),
+      el("div", { class: "bulk-hint" }, [hint]),
+      el("label", { class: "field-label" }, ["貼り付ける問題文"]), ta,
+      el("div", { class: "modal-actions" }, [
+        el("button", { class: "btn btn-ghost", onclick: closeModal }, ["キャンセル"]),
+        el("button", { class: "btn btn-primary", onclick: function(){
+          var text = ta.value;
+          var parsed = bulkParseText(text);
+          if(!parsed.length){ toast("貼り付ける問題文がありません", "error"); return; }
+          subjectBBulkReviewModal(text, parsed);
+        } }, ["解析して確認 →"])
+      ])
+    ]);
+    openModal(box);
+  }
+
+  // まとめて追加：確認画面（保存前）。区切り位置とエラーを一覧で示す。
+  function subjectBBulkReviewModal(text, parsed){
+    var seenTitles = {};
+    parsed.forEach(function(it){
+      it.warnings = [];
+      if(it.title){
+        if(seenTitles[it.title]) it.warnings.push("貼り付け内で同じタイトルが重複しています（後の問題で上書きされます）");
+        seenTitles[it.title] = true;
+        if(DB.subjectB.some(function(s){ return s.title === it.title; }))
+          it.warnings.push("同じタイトルの問題があります（保存すると上書きされます）");
+      }
+    });
+    var validCount = parsed.filter(function(it){ return it.errors.length === 0; }).length;
+    var rows = parsed.map(function(it){
+      var firstLines = it.questionText ? it.questionText.split("\n").filter(function(l){ return l.trim() !== ""; }) : [];
+      var firstLine = firstLines.length ? firstLines[0] : "";
+      if(firstLine.length > 60) firstLine = firstLine.slice(0, 60) + "…";
+      var ok = it.errors.length === 0;
+      var children = [
+        el("div", { class: "bulk-title" }, [
+          el("span", { style: "color:" + (ok ? "var(--green)" : "var(--red)") + ";font-weight:800;margin-right:6px;" }, [ok ? "○" : "×"]),
+          (it.title || "（無題の問題）")
+        ]),
+        firstLine ? el("div", { class: "bulk-meta" }, [firstLine]) : null,
+        el("div", { class: "bulk-meta" }, ["選択肢 " + it.choices.length + "個・答え：" + (it.answerLetter || "—")])
+      ];
+      it.errors.forEach(function(e){ children.push(el("div", { class: "bulk-err" }, ["× " + e])); });
+      it.warnings.forEach(function(w){ children.push(el("div", { class: "bulk-warn" }, ["⚠ " + w])); });
+      return el("div", { class: "bulk-item" }, children);
+    });
+    var box = el("div", { class: "modal-box" }, [
+      el("h3", {}, ["取り込み内容の確認"]),
+      el("p", { class: "modal-desc" }, [parsed.length + "問見つかりました（保存できる " + validCount + "問、確認が必要 " + (parsed.length - validCount) + "問）。保存できる問題だけ登録します。失敗した問題は貼り付けに戻って直せます。"]),
+      el("div", {}, rows),
+      el("div", { class: "modal-actions" }, [
+        el("button", { class: "btn btn-ghost", onclick: function(){ subjectBBulkAddModal(text); } }, ["戻って修正する"]),
+        el("button", { class: "btn btn-primary", onclick: function(){ subjectBBulkSave(text, parsed); }, disabled: validCount === 0 ? true : null }, ["有効な問題だけ保存する"])
+      ])
+    ]);
+    openModal(box);
+  }
+
+  // まとめて追加：有効な問題だけ保存する（順番に処理し、重複タイトルは上書き）。
+  // 保存済みの問題は残るため、失敗分だけ直して再取り込みできる。
+  function subjectBBulkSave(text, parsed){
+    var valid = parsed.filter(function(it){ return it.errors.length === 0; });
+    if(!valid.length){ toast("保存できる問題がありません", "error"); return; }
+    var outcomes = parsed.map(function(it){
+      return it.errors.length ? { status: "failed", title: it.title, reason: it.errors.join("／") } : null;
+    });
+    var chain = Promise.resolve();
+    valid.forEach(function(it){
+      var idx = parsed.indexOf(it);
+      chain = chain.then(function(){
+        var data = { title: it.title, questionText: it.questionText, choices: it.choices, correctIndex: it.correctIndex, explanation: it.explanation };
+        var existing = it.title ? DB.subjectB.find(function(s){ return s.title === it.title; }) : null;
+        var p = existing ? updateSubjectB(existing.id, data) : addSubjectB(data);
+        return p.then(function(){
+          outcomes[idx] = { status: existing ? "updated" : "added", title: it.title, reason: "" };
+        });
+      });
+    });
+    chain.then(function(){
+      var added = outcomes.filter(function(o){ return o.status === "added"; }).length;
+      var updated = outcomes.filter(function(o){ return o.status === "updated"; }).length;
+      var failed = outcomes.filter(function(o){ return o.status === "failed"; }).length;
+      subjectBBulkResultModal(text, parsed.length, added, updated, failed, outcomes);
+    }).catch(function(){ toast("保存中にエラーが起きました", "error"); });
+  }
+
+  // まとめて追加：取り込み結果。貼り付け内容は残し、失敗分だけ直して再取り込みできる。
+  function subjectBBulkResultModal(text, total, added, updated, failed, outcomes){
+    var rows = outcomes.map(function(o){
+      var mark = o.status === "added" ? "○ 追加：" : (o.status === "updated" ? "⚠ 上書き：" : "× 失敗：");
+      var cls = o.status === "failed" ? "bulk-err" : (o.status === "updated" ? "bulk-warn" : "bulk-ok");
+      return el("div", { class: cls }, [mark + (o.title || "（無題の問題）") + (o.reason ? " — " + o.reason : "")]);
+    });
+    var box = el("div", { class: "modal-box" }, [
+      el("h3", {}, ["取り込み結果"]),
+      el("p", { class: "modal-desc" }, ["取り込み結果：" + total + "問中 " + added + "件を追加、" + updated + "件を更新、" + failed + "件を失敗しました" + (failed ? "。失敗した問題は貼り付けに戻って修正できます。" : "")]),
+      el("div", {}, rows),
+      el("div", { class: "modal-actions" }, [
+        el("button", { class: "btn btn-ghost", onclick: function(){ subjectBBulkAddModal(text); } }, ["貼り付けに戻る"]),
+        el("button", { class: "btn btn-primary", onclick: function(){ closeModal(); renderRoute(); } }, ["閉じる"])
+      ])
+    ]);
+    openModal(box);
+  }
+  // ==BULK-UI-END==
   var SB_KEYS = ["i","j","k","n","x","y","=","==","≠","+","-","*","/","(",")","[","]",",","0","1","2","3","4","5","6","7","8","9","↵","⌫"];
 
   /* ---------- 色分け（ハイライト）用 ---------- */
